@@ -1,0 +1,5 @@
+node_modules/
+coverage/
+.dsh-swarm/
+*.log
+.DS_Store

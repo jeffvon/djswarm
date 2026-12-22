@@ -1,0 +1,17 @@
+{
+  "id": "t1",
+  "req_id": "feat-text-stats",
+  "role": "LEAD_DEV",
+  "priority": 1,
+  "title": "实现 countWords 核心函数",
+  "status": "TODO",
+  "risk_level": "LOW",
+  "locked_paths": [
+    "src/text-stats/**"
+  ],
+  "depends_on": [],
+  "owner": null,
+  "claim_token": 0,
+  "retry_count": 0,
+  "last_error": null
+}
