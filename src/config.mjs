@@ -68,6 +68,7 @@ export function createConfig({ repoRoot, env = process.env, overrides = {} } = {
     );
   }
 
+  const projectGh = path.join(localRoot, 'bin', process.platform === 'win32' ? 'gh.exe' : 'gh');
   const config = {
     repoRoot: root,
     reloadCommand: 'dsh-swarm',
@@ -85,6 +86,7 @@ export function createConfig({ repoRoot, env = process.env, overrides = {} } = {
     workerTimeoutMs: overrides.workerTimeoutMs ?? intEnv(env, 'DSH_SWARM_WORKER_TIMEOUT_MS', 60 * 60 * 1000, { min: 0 }),
     gateTimeoutMs: overrides.gateTimeoutMs ?? intEnv(env, 'DSH_SWARM_GATE_TIMEOUT_MS', 30 * 60 * 1000, { min: 0 }),
     packageManager: overrides.packageManager ?? env.DSH_SWARM_PM ?? 'pnpm',
+    ghBin: overrides.ghBin ?? env.DSH_SWARM_GH_BIN ?? (fs.existsSync(projectGh) ? projectGh : 'gh'),
     agentCommand: overrides.agentCommand ?? env.DSH_SWARM_AGENT_CMD ?? DEFAULT_AGENT_COMMAND,
     enableGitHub: overrides.enableGitHub ?? boolEnv(env, 'DSH_SWARM_GH', true),
     autoMerge: overrides.autoMerge ?? boolEnv(env, 'DSH_SWARM_AUTO_MERGE', true),

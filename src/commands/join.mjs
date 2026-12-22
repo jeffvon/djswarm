@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { writeNodeConfigFile } from '../node-config.mjs';
 import { startCommand } from './start.mjs';
+import { ensureGh } from '../gh.mjs';
 
 /**
  * One-command onboarding for a clone: persist this machine's node identity
@@ -8,7 +9,13 @@ import { startCommand } from './start.mjs';
  * (AGENTS.md, templates, ai-state) already come from Git, so join does not
  * need init or a global CLI installation.
  */
-export async function joinCommand({ config, logger, once = false }) {
+export async function joinCommand({
+  config,
+  logger,
+  once = false,
+  installGh = true,
+  env = process.env,
+}) {
   const saved = await writeNodeConfigFile(config.nodeConfigPath, {
     nodeId: config.nodeId,
     nodeRole: config.nodeRole,
@@ -18,6 +25,7 @@ export async function joinCommand({ config, logger, once = false }) {
   logger.info(
     `   node-id=${saved.nodeId} | role=${saved.nodeRole} | slots=${saved.maxSlots}`,
   );
+  if (installGh) await ensureGh({ config, logger, env });
   logger.info('🚀 正在启动协同调度 daemon...');
   await startCommand({ config, logger, once });
 }

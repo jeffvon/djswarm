@@ -3,6 +3,7 @@ import path from 'node:path';
 import { TEMPLATE_FILES } from '../templates.mjs';
 import { readPackageScripts } from '../config.mjs';
 import { ensureLocalExclude, git, hasCommit, isGitRepo } from '../git.mjs';
+import { ensureGh } from '../gh.mjs';
 
 const INIT_DIRS = [
   '.ai-sync/requirements',
@@ -16,7 +17,13 @@ const INIT_DIRS = [
   '.github/workflows',
 ];
 
-export async function initCommand({ config, logger, force = false }) {
+export async function initCommand({
+  config,
+  logger,
+  force = false,
+  installGh = true,
+  env = process.env,
+}) {
   const repoRoot = config.repoRoot;
   const isRepo = await isGitRepo(repoRoot);
   const written = [];
@@ -66,7 +73,6 @@ export async function initCommand({ config, logger, force = false }) {
   const scripts = readPackageScripts(repoRoot);
   const missingScripts = ['typecheck', 'build', 'test'].filter((script) => !scripts[script]);
 
-
   logger.info('📦 dsh-swarm 三角色（PM + LEAD_DEV + SUPPORT_DEV）工程规范初始化');
   if (written.length > 0) {
     logger.info(`已写入 ${written.length} 个文件:`);
@@ -76,10 +82,12 @@ export async function initCommand({ config, logger, force = false }) {
     logger.info(`保留已有文件（使用 --force 可覆盖）: ${skipped.join(', ')}`);
   }
 
+  const gh = installGh ? await ensureGh({ config, logger, env }) : null;
+
   if (!isRepo) {
     logger.warn('当前目录不是 Git 仓库：文件已生成，但无法创建 ai-state 分支。请先 git init 并完成首次提交。');
     logger.warn('未初始化 Git 仓库时 dsh-swarm start/status 不可用。');
-    return { written, skipped, branchCreated, branchExists, missingScripts };
+    return { written, skipped, branchCreated, branchExists, missingScripts, gh };
   }
   if (!headReady) {
     logger.warn('仓库尚无提交：文件已生成，但无法创建 ai-state 分支。请先完成首次提交，再重新运行 dsh-swarm init。');
@@ -107,9 +115,9 @@ export async function initCommand({ config, logger, force = false }) {
   }
   logger.info('');
   logger.info(`提示: Worker 默认命令为 "${config.agentCommand}"（cwd 会设置为独立 Worktree）；可用 DSH_SWARM_AGENT_CMD 替换。`);
-  logger.info('确认 dsh headless "ping" 在当前机器可正常执行后再启动调度器。');
+  logger.info('确认 dsh-swarm 默认 Worker 可用（复用 dsh web 当前模型）后再启动调度器；如需替换可用 DSH_SWARM_AGENT_CMD。');
 
-  return { written, skipped, branchCreated, branchExists, missingScripts };
+  return { written, skipped, branchCreated, branchExists, missingScripts, gh };
 }
 
 export { INIT_DIRS };

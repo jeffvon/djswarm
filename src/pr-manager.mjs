@@ -1,5 +1,6 @@
 import { git } from './git.mjs';
 import { runProcess } from './process.mjs';
+import { probeGhAuth } from './gh.mjs';
 import {
   SwarmError,
   errorMessage,
@@ -65,16 +66,28 @@ export class MergeManager {
       return;
     }
     this.ghChecked = true;
+    const ghBin = this.config.ghBin || 'gh';
     try {
-      const result = await runProcess('gh', ['--version'], {
+      const result = await runProcess(ghBin, ['--version'], {
         cwd: this.config.repoRoot,
         timeoutMs: 15 * 1000,
       });
-      this.ghAvailable = result.code === 0;
+      if (result.code !== 0) {
+        this.ghAvailable = false;
+        return;
+      }
+      if (!(await probeGhAuth(ghBin))) {
+        this.ghAvailable = false;
+        this.logger?.warn(
+          `GitHub CLI 已安装但尚未登录 (${ghBin})：分支仍会推送，但不会自动创建 PR/自动合并；请运行 "${ghBin} auth login" 或设置 GH_TOKEN 后重启 daemon。`,
+        );
+        return;
+      }
+      this.ghAvailable = true;
     } catch (error) {
       this.ghAvailable = false;
       this.logger?.warn(
-        `未检测到 GitHub CLI (gh): ${errorMessage(error)}。分支仍会推送，但不会自动创建 PR/自动合并；可设置 DSH_SWARM_GH=0 关闭该检查。`,
+        `未检测到可用的 GitHub CLI (${ghBin}): ${errorMessage(error)}。分支仍会推送，但不会自动创建 PR/自动合并；可设置 DSH_SWARM_GH=0 关闭该检查。`,
       );
     }
   }
@@ -88,7 +101,7 @@ export class MergeManager {
   }
 
   async _gh(args, { allowFailure = false } = {}) {
-    const result = await runProcess('gh', args, {
+    const result = await runProcess(this.config.ghBin || 'gh', args, {
       cwd: this.config.repoRoot,
       timeoutMs: 60 * 1000,
     });

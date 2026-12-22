@@ -2,7 +2,7 @@
 
 > Git 分支 CAS + 独立 Worktree + 租约/Fencing + 三角色角色亲和 + 实时越界守卫 + 审计门禁：给 `dsh` 用的多机、多智能体协同编码调度器。
 
-`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，在 v2.4.0 增加 `join` 一键接入和本地启动器，在 v2.5.0 增加自动读取 dsh 当前模型的 Worker，并保留项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
+`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，在 v2.4.0 增加 `join` 一键接入和本地启动器，在 v2.5.0 增加自动读取 dsh 当前模型的 Worker，在 v2.6.0 增加自动下载项目本地 GitHub CLI，并保留项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
 
 - **PM Agent** 在 `dsh web` 独立窗口把业务想法扩写成 PRD，推到 `main`；
 - **Architect** 冻结契约/Fixtures/验收测试，拆解互斥路径任务，`validate` 后写入 `ai-state`；
@@ -82,13 +82,13 @@
 
 ## 4. 安装
 
-要求 Node.js ≥ 20、Git、远程 `origin` 可 push。`gh` 仅 GitHub 的 PR/自动合并需要，可选。默认 Worker 是 `bin/dsh-worker.mjs`，它会读取 dsh web 当前模型并调用 headless。
+要求 Node.js ≥ 20、Git、远程 `origin` 可 push。默认 Worker 是 `bin/dsh-worker.mjs`，它会读取 dsh web 当前模型并调用 headless。`init` / `join` 发现缺少 GitHub CLI 时会自动下载官方发布包到项目本地 `.dsh-swarm/bin/gh`（无需 Homebrew）；自动 PR/合并仍需要 `gh auth login` 或 `GH_TOKEN`。不想自动下载可用 `--no-gh` 或 `DSH_SWARM_INSTALL_GH=0`。
 
 ```bash
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.5.0
+dsh-swarm --version     # 应显示 2.6.0
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。
@@ -247,9 +247,9 @@ PM Agent 在 `dsh web` 中独立运行，不占 `dsh-swarm` 槽位，也不参�
 
 | 命令 | 作用 |
 | --- | --- |
-| `dsh-swarm init [--force]` | 生成三角色规范、模板、CI 与本地 `ai-state` 分支 |
+| `dsh-swarm init [--force] [--no-gh]` | 生成三角色规范、模板、CI 与本地 `ai-state` 分支；缺少 gh 时自动下载 |
 | `dsh-swarm validate [--pending <worktree>] [--json]` | 读取 `ai-state` 并合并 pending，检查参数/路径交集；冲突退出码 1 |
-| `dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once]` | 保存本机节点身份并启动 daemon；clone 后一键接入 |
+| `dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once] [--no-gh]` | 保存本机节点身份并启动 daemon；clone 后一键接入 |
 | `dsh-swarm start [--once]` | 启动角色亲和调度 daemon；`--once` 执行一轮并等待本轮任务 |
 | `dsh-swarm enable` | 启用当前项目协同（ai-state 共享开关） |
 | `dsh-swarm disable` | 禁用当前项目协同（所有节点停止抢新任务） |
@@ -360,6 +360,9 @@ Worker 写完后立即退出。daemon 会：
 | `DSH_SWARM_WORKER_TIMEOUT_MS` | `3600000` | Worker 超时；`0` 禁用 |
 | `DSH_SWARM_GATE_TIMEOUT_MS` | `1800000` | 单个门禁命令超时；`0` 禁用 |
 | `DSH_SWARM_GH` | `1` | 是否用 `gh` 创建/查询 PR；非 GitHub 可设 `0` |
+| `DSH_SWARM_INSTALL_GH` | `1` | `init`/`join` 缺少 gh 时是否自动下载项目本地版本 |
+| `DSH_SWARM_GH_BIN` | 自动 | 指定 gh 可执行文件路径；优先于项目本地/系统 gh |
+| `DSH_SWARM_GH_VERSION` | latest | 自动安装时锁定 gh 版本，例如 `2.108.0` |
 | `DSH_SWARM_AUTO_MERGE` | `1` | LOW 风险是否请求 auto-merge |
 | `DSH_SWARM_ENFORCE_KEBAB` | `1` | 新文件是否强制 kebab-case |
 | `DSH_SWARM_LIVE_GUARD` | `1` | 是否启用 `fs.watch` 实时越界监听 |
@@ -390,6 +393,7 @@ Worker 写完后立即退出。daemon 会：
 - **平台合并队列**：仍建议启用 GitHub Merge Queue / Require branches up to date，避免 CI 期间 main 前移造成的集成漂移。
 - **`REPO_MAP.md` 语义更新**：由 Architect 在合并后维护，工具不自动生成。
 - **Worker 模型/凭据**：默认包装器读取 dsh web 当前模型和凭据；若本机 dsh 不可用或 web profile 没有模型配置，请改用 `DSH_SWARM_AGENT_CMD`。
+- **GitHub CLI**：`init`/`join` 会自动下载到 `.dsh-swarm/bin/gh`；但自动 PR/合并还需要一次 GitHub 认证（`gh auth login` 或 `GH_TOKEN`）。没有认证时任务仍会推分支并停在 `WAITING_MERGE`。
 
 ## 14. 开发与测试
 
@@ -411,7 +415,8 @@ node --test test/daemon.test.mjs
 - `init` 幂等、`doctor` 清理；
 - 项目级共享 `enable/disable` 开关与 daemon 禁用行为；
 - `join` 一键接入与 `.dsh-swarm/node.json` 节点身份优先级；
-- Worker 自动读取 dsh web 当前模型/凭据、进程组超时清理。
+- Worker 自动读取 dsh web 当前模型/凭据、进程组超时清理；
+- gh 资产映射、项目本地路径解析与自动下载开关。
 
 ## 15. 目录结构
 
@@ -422,6 +427,7 @@ bin/dsh-worker.mjs           读取 dsh web 当前模型/凭据并调用 headles
 src/cli.mjs                  参数解析与帮助
 src/commands/                init / validate / join / start / status / doctor
 src/node-config.mjs          本机节点身份（.dsh-swarm/node.json）
+src/gh.mjs                   GitHub CLI 检测、校验下载与项目本地安装
 src/project-control.mjs      项目级 enable/disable 共享开关
 src/state-store.mjs          ai-state Worktree + CAS 状态事务
 src/daemon.mjs               角色调度、心跳、Worktree、审计、门禁、提交流程

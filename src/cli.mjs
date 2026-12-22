@@ -26,11 +26,13 @@ const HELP = `dsh-swarm ${VERSION}
 三角色多机 AI 集群弹性协同编码调度器（Git CAS + Worktree + Lease/Fencing + 审计门禁）
 
 用法:
-  dsh-swarm init [--force]      初始化三角色工程规范、模板、CI 与本地 ai-state 分支
+  dsh-swarm init [--force] [--no-gh]
+                                初始化三角色工程规范、模板、CI 与本地 ai-state 分支；
+                                缺少 gh 时自动下载项目本地版本
   dsh-swarm validate            入池前校验：读取 ai-state 活跃任务并检查路径交集（冲突退出码 1）
   dsh-swarm validate --pending <worktree>
                                 合并待推送的 Architect 临时 worktree 一起校验
-  dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once]
+  dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once] [--no-gh]
                                 写入本节点配置并立即启动协同 daemon（clone 后一键接入）
   dsh-swarm start [--once]      启动调度守护进程（角色亲和 + 实时越界监听 + 门禁 + 合并回收）
   dsh-swarm enable              启用当前项目协同（ai-state 共享开关）
@@ -57,6 +59,9 @@ const HELP = `dsh-swarm ${VERSION}
   DSH_SWARM_WORKER_TIMEOUT_MS   Worker 超时（默认 3600000；0 为禁用）
   DSH_SWARM_GATE_TIMEOUT_MS     单个门禁命令超时（默认 1800000；0 为禁用）
   DSH_SWARM_GH                  1/0，是否使用 GitHub CLI 管理 PR（默认 1）
+  DSH_SWARM_INSTALL_GH          1/0，init/join 缺少 gh 时是否自动下载（默认 1）
+  DSH_SWARM_GH_BIN              指定 gh 可执行文件（默认项目本地/系统 gh）
+  DSH_SWARM_GH_VERSION          自动安装时锁定 gh 版本（默认 latest）
   DSH_SWARM_AUTO_MERGE          1/0，是否对 LOW 风险 PR 请求自动合并（默认 1）
   DSH_SWARM_ENFORCE_KEBAB       1/0，是否对新文件执行 kebab-case 审计（默认 1）
   DSH_SWARM_LIVE_GUARD          1/0，是否对任务 Worktree 开启 fs.watch 实时越界强杀（默认 1）
@@ -71,17 +76,19 @@ const HELP = `dsh-swarm ${VERSION}
   - 从工具仓库 clone 后可直接执行 ./dsh-swarm join，无需先全局安装；join 会把本机节点身份保存到
     .dsh-swarm/node.json，后续 start/status 自动复用。
   - 首次使用请先执行 init，并按输出提示把 main 与 ai-state 推送到远程。
+  - init/join 缺少 gh 时自动下载官方发布包到项目本地 .dsh-swarm/bin/gh，不需要 Homebrew；
+    自动 PR/合并还需一次 gh auth login 或设置 GH_TOKEN。
 `;
 
 const BOOLEAN_FLAGS = {
-  init: new Set(['--force']),
+  init: new Set(['--force', '--no-gh']),
   start: new Set(['--once']),
   status: new Set(['--json']),
   doctor: new Set(['--force']),
   validate: new Set(['--json']),
   enable: new Set(),
   disable: new Set(),
-  join: new Set(['--once']),
+  join: new Set(['--once', '--no-gh']),
 };
 
 const VALUE_FLAGS = {
@@ -169,7 +176,13 @@ export async function main(argv = process.argv.slice(2), options = {}) {
     const logger = createLogger({ prefix: config.nodeId, writer: console });
 
     if (command === 'init') {
-      await initCommand({ config, logger, force: flags.has('--force') });
+      await initCommand({
+        config,
+        logger,
+        force: flags.has('--force'),
+        installGh: !flags.has('--no-gh'),
+        env,
+      });
     } else if (command === 'status') {
       await statusCommand({ config, logger, json: flags.has('--json') });
     } else if (command === 'doctor') {
@@ -187,7 +200,13 @@ export async function main(argv = process.argv.slice(2), options = {}) {
     } else if (command === 'disable') {
       await setProjectEnabled({ config, logger, enabled: false });
     } else if (command === 'join') {
-      await joinCommand({ config, logger, once: flags.has('--once') });
+      await joinCommand({
+        config,
+        logger,
+        once: flags.has('--once'),
+        installGh: !flags.has('--no-gh'),
+        env,
+      });
     } else if (command === 'start') {
       await startCommand({ config, logger, once: flags.has('--once') });
     }
