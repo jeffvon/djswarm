@@ -153,6 +153,15 @@ git push -u origin main ai-state
 #    - 如有 Merge Queue，建议启用
 ```
 
+### 多项目复用与文件复制边界
+
+- **工具本身全局安装**：不要为了使用 `dsh-swarm` 而把整个 `dsh-swarm` 工具项目和 `.git` 复制进业务仓库。
+- **每个项目单独发起的接入**：在目标仓库根目录执行 `dsh-swarm init`，然后提交并推送 `main` 和 `ai-state`。
+- **不要复制本项目根目录的 `AGENTS.md` / `ARCHITECTURE.md` / `.ai-sync/REPO_MAP.md` 到业务项目**：本仓库这些文件已针对 `dsh-swarm` 工具自身定制；业务项目应使用 `init` 从 `src/template-files/` 重新生成，并改写成本项目的技术栈和模块地图。
+- **只复制文件不足以完成接入**：`ai-state` 是 Git 分支，不是文件；目标仓库必须有该分支和远程同步。使用 `dsh-swarm init`（或等价地创建并推送 `ai-state`）是受支持的方式。
+- **不要复制 `.dsh-swarm/`**：这是本机状态、锁和任务 Worktree 的目录，复制到别处会造成陈旧状态；由 daemon 在新仓库自动创建。
+- 不同项目的协同开关各自存储在各自的 `ai-state:.ai-sync/config.json`，互不影响。
+
 ## 6. 双机三角色配置
 
 每台机器安装同一份 `dsh-swarm`，对同一个 Git 仓库（或其 clone）运行。
