@@ -2,7 +2,7 @@
 
 > Git 分支 CAS + 独立 Worktree + 租约/Fencing + 三角色角色亲和 + 实时越界守卫 + 审计门禁：给 `dsh` 用的多机、多智能体协同编码调度器。
 
-`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，并在 v2.4.0 增加 `join` 一键接入和本地启动器，并保留项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
+`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，在 v2.4.0 增加 `join` 一键接入和本地启动器，在 v2.5.0 增加自动读取 dsh 当前模型的 Worker，并保留项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
 
 - **PM Agent** 在 `dsh web` 独立窗口把业务想法扩写成 PRD，推到 `main`；
 - **Architect** 冻结契约/Fixtures/验收测试，拆解互斥路径任务，`validate` 后写入 `ai-state`；
@@ -82,13 +82,13 @@
 
 ## 4. 安装
 
-要求 Node.js ≥ 20、Git、远程 `origin` 可 push。`gh` 仅 GitHub 的 PR/自动合并需要，可选。默认 Worker 是 `dsh headless`。
+要求 Node.js ≥ 20、Git、远程 `origin` 可 push。`gh` 仅 GitHub 的 PR/自动合并需要，可选。默认 Worker 是 `bin/dsh-worker.mjs`，它会读取 dsh web 当前模型并调用 headless。
 
 ```bash
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.4.0
+dsh-swarm --version     # 应显示 2.5.0
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。
@@ -126,19 +126,24 @@ cd djswarm
 
 ### Worker 前置检查
 
-当前 dsh 0.3.x 的 headless 入口是：
+默认 Worker 已不是裸 `dsh headless`，而是工具自带的 `bin/dsh-worker.mjs`。它会在每个任务启动时：
+
+1. 读取 `dsh` 当前 web profile 的 `agent-default-model` / `llm-pi-ai` 配置；
+2. 从 dsh 凭据存储读取 provider 对应的 API key；
+3. 以临时 patch 覆盖 headless 的模型配置；
+4. 启动 `dsh --profile headless`。
+
+因此它使用的是**你当前在 dsh 里使用的模型/API**，不需要为 dsh-swarm 单独复制 key，也不会固定为 DeepSeek。切换 dsh web 的模型后，下一个 Worker 任务会读取新配置。
+
+手动验证 Worker：
 
 ```bash
-dsh headless "阅读仓库并执行任务"
+node bin/dsh-worker.mjs "只输出 OK"
 ```
 
-PRD 原文的 `dsh run --cwd <dir>` 不是有效命令。本工具默认把 `dsh headless` 作为 Worker，并把子进程 cwd 设置为任务 Worktree；不需要 `--cwd`。启动 daemon 前请确认：
+> 不要直接用裸 `dsh headless` 验证：裸 headless 不读取 web profile 的模型配置和 GUI 凭据，可能回退到 `deepseek-official` 并报缺少 key/额度不足。
 
-```bash
-dsh headless "只输出 OK"
-```
-
-其他 Worker 可完全替换：
+如果 web profile 没有模型配置，包装器会回退到 headless 默认模型并给出提示。其他 Worker 可完全替换：
 
 ```bash
 export DSH_SWARM_AGENT_CMD='claude -p {prompt}'
@@ -149,6 +154,8 @@ export DSH_SWARM_AGENT_CMD='node "/path/to/my-agent.mjs"'
 - 没有 `{prompt}` 时，prompt 作为最后一个参数追加。
 - 命令按 shell-like 规则拆分引号/空格，但**不经过 shell**，不会做变量展开或命令替换。
 - Worker cwd 始终是任务 Worktree。
+- 默认权限为 `workspace-write`，审批策略为 `never`；可用 `DSH_SWARM_WORKER_PERMISSION_MODE` / `DSH_SWARM_WORKER_APPROVAL_POLICY` 覆盖。
+- `DSH_SWARM_MODEL_PROFILE` 默认读取 `web` profile，可改为其他 profile 名。
 
 ## 5. 一次性接入项目
 
@@ -337,7 +344,10 @@ Worker 写完后立即退出。daemon 会：
 | `DSH_NODE_ID` | hostname | 节点 ID |
 | `DSH_NODE_ROLE` | `ALL` | 节点角色：`LEAD_DEV` / `SUPPORT_DEV` / `ALL` |
 | `DSH_MAX_SLOTS` | `2` | 本机并发槽位 |
-| `DSH_SWARM_AGENT_CMD` | `dsh headless` | Worker 命令；支持 `{prompt}`，否则 prompt 追加尾部 |
+| `DSH_SWARM_AGENT_CMD` | 内置 `bin/dsh-worker.mjs` | Worker 命令；支持 `{prompt}`，否则 prompt 追加尾部 |
+| `DSH_SWARM_MODEL_PROFILE` | `web` | dsh-worker 读取当前模型配置的 profile |
+| `DSH_SWARM_WORKER_PERMISSION_MODE` | `workspace-write` | dsh headless Worker 权限模式 |
+| `DSH_SWARM_WORKER_APPROVAL_POLICY` | `never` | dsh headless Worker 审批策略 |
 | `DSH_SWARM_PM` | `pnpm` | 门禁包管理器，需支持 `run <script>` |
 | `DSH_SWARM_MAIN_BRANCH` | `main` | 主分支 |
 | `DSH_SWARM_STATE_BRANCH` | `ai-state` | 状态分支 |
@@ -379,7 +389,7 @@ Worker 写完后立即退出。daemon 会：
 - **代码级防护**：`@ts-ignore` / `as any` 是文本启发式检查，不是完整的安全分析。
 - **平台合并队列**：仍建议启用 GitHub Merge Queue / Require branches up to date，避免 CI 期间 main 前移造成的集成漂移。
 - **`REPO_MAP.md` 语义更新**：由 Architect 在合并后维护，工具不自动生成。
-- **`dsh headless` 凭据/额度**：请先确认本机可运行；否则改用 `DSH_SWARM_AGENT_CMD`。
+- **Worker 模型/凭据**：默认包装器读取 dsh web 当前模型和凭据；若本机 dsh 不可用或 web profile 没有模型配置，请改用 `DSH_SWARM_AGENT_CMD`。
 
 ## 14. 开发与测试
 
@@ -400,13 +410,15 @@ node --test test/daemon.test.mjs
 - `fs.watch` 实时越界强杀；
 - `init` 幂等、`doctor` 清理；
 - 项目级共享 `enable/disable` 开关与 daemon 禁用行为；
-- `join` 一键接入与 `.dsh-swarm/node.json` 节点身份优先级。
+- `join` 一键接入与 `.dsh-swarm/node.json` 节点身份优先级；
+- Worker 自动读取 dsh web 当前模型/凭据、进程组超时清理。
 
 ## 15. 目录结构
 
 ```text
 dsh-swarm                    仓库根的本地启动器（clone 后可直接 ./dsh-swarm）
 bin/cli.mjs                  可执行入口
+bin/dsh-worker.mjs           读取 dsh web 当前模型/凭据并调用 headless 的 Worker
 src/cli.mjs                  参数解析与帮助
 src/commands/                init / validate / join / start / status / doctor
 src/node-config.mjs          本机节点身份（.dsh-swarm/node.json）

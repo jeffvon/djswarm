@@ -39,6 +39,9 @@ export function runProcess(command, args = [], options = {}) {
         env,
         stdio: stdio === 'inherit' ? ['ignore', 'inherit', 'inherit'] : ['ignore', 'pipe', 'pipe'],
         shell: false,
+        // Put the child in its own process group on POSIX so a timed-out or
+        // killed command also terminates descendants such as git's ssh child.
+        detached: process.platform !== 'win32',
       });
     } catch (error) {
       reject(new SwarmError(`无法启动命令 ${command}: ${error.message}`, { cause: error }));
@@ -56,9 +59,17 @@ export function runProcess(command, args = [], options = {}) {
     const kill = (sig) => {
       if (child.exitCode !== null || child.signalCode !== null) return;
       try {
-        child.kill(sig);
+        if (process.platform !== 'win32' && child.pid) {
+          process.kill(-child.pid, sig);
+        } else {
+          child.kill(sig);
+        }
       } catch {
-        // The process may have exited between the check and kill().
+        try {
+          child.kill(sig);
+        } catch {
+          // The process may have exited between the check and kill().
+        }
       }
     };
 

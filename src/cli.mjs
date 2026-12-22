@@ -44,8 +44,11 @@ const HELP = `dsh-swarm ${VERSION}
   DSH_NODE_ID                   节点 ID（默认 hostname）
   DSH_NODE_ROLE                 节点角色：LEAD_DEV / SUPPORT_DEV / ALL（默认 ALL）
   DSH_MAX_SLOTS                 本机并发写槽位（默认 2；Mac-01 建议 1）
-  DSH_SWARM_AGENT_CMD           Worker 命令（默认 "dsh headless"，prompt 作为参数追加；
-                                可用 {prompt} 占位符，支持带引号参数）
+  DSH_SWARM_AGENT_CMD           Worker 命令（默认使用 bin/dsh-worker.mjs 读取 dsh 当前模型；
+                                prompt 作为参数追加，可用 {prompt} 占位符）
+  DSH_SWARM_MODEL_PROFILE       读取哪个 dsh profile 的当前模型（默认 web）
+  DSH_SWARM_WORKER_PERMISSION_MODE  Worker 权限模式（默认 workspace-write）
+  DSH_SWARM_WORKER_APPROVAL_POLICY  Worker 审批策略（默认 never）
   DSH_SWARM_PM                  包管理器（默认 pnpm）
   DSH_SWARM_HEARTBEAT_MS        心跳间隔（默认 300000）
   DSH_SWARM_LEASE_MS            租约时长（默认 900000，必须大于心跳）

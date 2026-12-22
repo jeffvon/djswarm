@@ -1,4 +1,4 @@
-> 后续：v2.2.0 增加了本地项目级 `enable/disable`；v2.3.0 改为 `ai-state:.ai-sync/config.json` 的项目级共享开关；v2.4.0 增加 `join` 一键接入与仓库根本地启动器，详见 README。
+> 后续：v2.2.0 增加了本地项目级 `enable/disable`；v2.3.0 改为 `ai-state:.ai-sync/config.json` 的项目级共享开关；v2.4.0 增加 `join` 一键接入与仓库根本地启动器；v2.5.0 增加读取 dsh web 当前模型与凭据的 Worker 包装器，详见 README。
 
 # dsh-swarm v2.1.0（三角色双机）PRD 分析与实现决策
 

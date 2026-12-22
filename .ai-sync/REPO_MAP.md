@@ -19,6 +19,7 @@
 | 路径 | 导出/入口 | 用途 | 使用约束 |
 | --- | --- | --- | --- |
 | `bin/cli.mjs` | 可执行入口 | 调用 `src/cli.mjs` | package bin 入口 |
+| `bin/dsh-worker.mjs` | Worker 包装器 | 读取 web 当前模型/凭据并调用 dsh headless | 默认 Worker；可被 DSH_SWARM_AGENT_CMD 覆盖 |
 | `dsh-swarm` | 仓库根启动器 | clone 后直接 `./dsh-swarm join`，无需先全局安装 | 只适用于本工具仓库 |
 | `src/cli.mjs` | `main` | 子命令解析、帮助、版本 | 新增命令需同步帮助和测试 |
 | `src/config.mjs` | `createConfig`、`loadConfig` | 环境变量、节点本地配置、路径、角色、锁路径 | 配置默认值集中维护 |
@@ -44,7 +45,7 @@
 | 路径 | 用途 | 备注 |
 | --- | --- | --- |
 | `test/helpers.mjs` | 临时仓库、bare remote、任务种子 | 不是测试文件本身 |
-| `test/*.test.mjs` | 单元与端到端测试 | 当前 47 项 |
+| `test/*.test.mjs` | 单元与端到端测试 | 当前 50 项 |
 | `tests/acceptance/` | 未来需求的验收测试 | 需同步更新 `package.json` 的 test 脚本 |
 
 ## 5. 维护规则

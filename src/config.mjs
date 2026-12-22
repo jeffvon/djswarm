@@ -5,6 +5,10 @@ import { UsageError } from './util.mjs';
 import { NODE_ROLES } from './tasks.mjs';
 import { runProcess } from './process.mjs';
 import { readNodeConfigFile } from './node-config.mjs';
+import { fileURLToPath } from 'node:url';
+
+const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DEFAULT_AGENT_COMMAND = `node ${JSON.stringify(path.join(PACKAGE_ROOT, 'bin', 'dsh-worker.mjs'))}`;
 
 function intEnv(env, name, fallback, { min = 0, allowZero = true } = {}) {
   const raw = env[name];
@@ -81,7 +85,7 @@ export function createConfig({ repoRoot, env = process.env, overrides = {} } = {
     workerTimeoutMs: overrides.workerTimeoutMs ?? intEnv(env, 'DSH_SWARM_WORKER_TIMEOUT_MS', 60 * 60 * 1000, { min: 0 }),
     gateTimeoutMs: overrides.gateTimeoutMs ?? intEnv(env, 'DSH_SWARM_GATE_TIMEOUT_MS', 30 * 60 * 1000, { min: 0 }),
     packageManager: overrides.packageManager ?? env.DSH_SWARM_PM ?? 'pnpm',
-    agentCommand: overrides.agentCommand ?? env.DSH_SWARM_AGENT_CMD ?? 'dsh headless',
+    agentCommand: overrides.agentCommand ?? env.DSH_SWARM_AGENT_CMD ?? DEFAULT_AGENT_COMMAND,
     enableGitHub: overrides.enableGitHub ?? boolEnv(env, 'DSH_SWARM_GH', true),
     autoMerge: overrides.autoMerge ?? boolEnv(env, 'DSH_SWARM_AUTO_MERGE', true),
     enforceKebab: overrides.enforceKebab ?? boolEnv(env, 'DSH_SWARM_ENFORCE_KEBAB', true),
