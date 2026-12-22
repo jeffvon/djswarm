@@ -1,0 +1,46 @@
+name: Multi-Agent Quality Gate
+
+on:
+  push:
+    branches: [ main, 'auto/**' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: 1. Type & Contract Check
+        run: pnpm run typecheck
+
+      - name: 2. Production Build
+        run: pnpm run build
+
+      - name: 3. Acceptance Tests
+        run: pnpm run test

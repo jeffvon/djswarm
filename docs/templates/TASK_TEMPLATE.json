@@ -1,0 +1,17 @@
+{
+  "id": "t1",
+  "req_id": "feat-xxxx",
+  "role": "LEAD_DEV",
+  "priority": 1,
+  "title": "用一句话说明原子任务",
+  "status": "TODO",
+  "risk_level": "LOW",
+  "locked_paths": [
+    "src/feature/**"
+  ],
+  "depends_on": [],
+  "owner": null,
+  "claim_token": 0,
+  "retry_count": 0,
+  "last_error": null
+}
