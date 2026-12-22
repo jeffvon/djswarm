@@ -82,13 +82,13 @@
 
 ## 4. 安装
 
-要求 Node.js ≥ 20、Git、远程 `origin` 可 push。默认 Worker 是 `bin/dsh-worker.mjs`，它会读取 dsh web 当前模型并调用 headless。`init` / `join` 发现缺少 GitHub CLI 时会自动下载官方发布包到项目本地 `.dsh-swarm/bin/gh`（无需 Homebrew）；自动 PR/合并仍需要 `gh auth login` 或 `GH_TOKEN`。不想自动下载可用 `--no-gh` 或 `DSH_SWARM_INSTALL_GH=0`。
+要求 Node.js ≥ 20、Git、远程 `origin` 可 push。默认 Worker 是 `bin/dsh-worker.mjs`，它会读取 dsh web 当前模型并调用 headless。`init` / `join` / `start` 发现缺少 GitHub CLI 时会自动下载官方发布包到项目本地 `.dsh-swarm/bin/gh`（无需 Homebrew）；自动 PR/合并仍需要 `gh auth login` 或 `GH_TOKEN`。不想自动下载可用 `DSH_SWARM_INSTALL_GH=0`（init/join 也支持 `--no-gh`）。
 
 ```bash
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.6.0
+dsh-swarm --version     # 应显示 2.6.1
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。
@@ -360,7 +360,7 @@ Worker 写完后立即退出。daemon 会：
 | `DSH_SWARM_WORKER_TIMEOUT_MS` | `3600000` | Worker 超时；`0` 禁用 |
 | `DSH_SWARM_GATE_TIMEOUT_MS` | `1800000` | 单个门禁命令超时；`0` 禁用 |
 | `DSH_SWARM_GH` | `1` | 是否用 `gh` 创建/查询 PR；非 GitHub 可设 `0` |
-| `DSH_SWARM_INSTALL_GH` | `1` | `init`/`join` 缺少 gh 时是否自动下载项目本地版本 |
+| `DSH_SWARM_INSTALL_GH` | `1` | `init`/`join`/`start` 缺少 gh 时是否自动下载项目本地版本 |
 | `DSH_SWARM_GH_BIN` | 自动 | 指定 gh 可执行文件路径；优先于项目本地/系统 gh |
 | `DSH_SWARM_GH_VERSION` | latest | 自动安装时锁定 gh 版本，例如 `2.108.0` |
 | `DSH_SWARM_AUTO_MERGE` | `1` | LOW 风险是否请求 auto-merge |
@@ -393,7 +393,7 @@ Worker 写完后立即退出。daemon 会：
 - **平台合并队列**：仍建议启用 GitHub Merge Queue / Require branches up to date，避免 CI 期间 main 前移造成的集成漂移。
 - **`REPO_MAP.md` 语义更新**：由 Architect 在合并后维护，工具不自动生成。
 - **Worker 模型/凭据**：默认包装器读取 dsh web 当前模型和凭据；若本机 dsh 不可用或 web profile 没有模型配置，请改用 `DSH_SWARM_AGENT_CMD`。
-- **GitHub CLI**：`init`/`join` 会自动下载到 `.dsh-swarm/bin/gh`；但自动 PR/合并还需要一次 GitHub 认证（`gh auth login` 或 `GH_TOKEN`）。没有认证时任务仍会推分支并停在 `WAITING_MERGE`。
+- **GitHub CLI**：`init`/`join`/`start` 会自动下载到 `.dsh-swarm/bin/gh`；但自动 PR/合并还需要一次 GitHub 认证（`gh auth login` 或 `GH_TOKEN`）。没有认证时任务仍会推分支并停在 `WAITING_MERGE`。
 
 ## 14. 开发与测试
 

@@ -59,7 +59,7 @@ const HELP = `dsh-swarm ${VERSION}
   DSH_SWARM_WORKER_TIMEOUT_MS   Worker 超时（默认 3600000；0 为禁用）
   DSH_SWARM_GATE_TIMEOUT_MS     单个门禁命令超时（默认 1800000；0 为禁用）
   DSH_SWARM_GH                  1/0，是否使用 GitHub CLI 管理 PR（默认 1）
-  DSH_SWARM_INSTALL_GH          1/0，init/join 缺少 gh 时是否自动下载（默认 1）
+  DSH_SWARM_INSTALL_GH          1/0，init/join/start 缺少 gh 时是否自动下载（默认 1）
   DSH_SWARM_GH_BIN              指定 gh 可执行文件（默认项目本地/系统 gh）
   DSH_SWARM_GH_VERSION          自动安装时锁定 gh 版本（默认 latest）
   DSH_SWARM_AUTO_MERGE          1/0，是否对 LOW 风险 PR 请求自动合并（默认 1）
@@ -76,7 +76,7 @@ const HELP = `dsh-swarm ${VERSION}
   - 从工具仓库 clone 后可直接执行 ./dsh-swarm join，无需先全局安装；join 会把本机节点身份保存到
     .dsh-swarm/node.json，后续 start/status 自动复用。
   - 首次使用请先执行 init，并按输出提示把 main 与 ai-state 推送到远程。
-  - init/join 缺少 gh 时自动下载官方发布包到项目本地 .dsh-swarm/bin/gh，不需要 Homebrew；
+  - init/join/start 缺少 gh 时自动下载官方发布包到项目本地 .dsh-swarm/bin/gh，不需要 Homebrew；
     自动 PR/合并还需一次 gh auth login 或设置 GH_TOKEN。
 `;
 
@@ -208,7 +208,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
         env,
       });
     } else if (command === 'start') {
-      await startCommand({ config, logger, once: flags.has('--once') });
+      await startCommand({ config, logger, once: flags.has('--once'), env });
     }
     return 0;
   } catch (error) {

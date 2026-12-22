@@ -1,6 +1,13 @@
 import { runDaemon } from '../daemon.mjs';
+import { ensureGh } from '../gh.mjs';
 
-export async function startCommand({ config, logger, once = false }) {
+export async function startCommand({
+  config,
+  logger,
+  once = false,
+  installGh = true,
+  env = process.env,
+}) {
   const controller = new AbortController();
   let stopping = false;
 
@@ -24,6 +31,7 @@ export async function startCommand({ config, logger, once = false }) {
   }
 
   try {
+    if (installGh) await ensureGh({ config, logger, env });
     await runDaemon({
       config,
       logger,

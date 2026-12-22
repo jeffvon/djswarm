@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { writeNodeConfigFile } from '../node-config.mjs';
 import { startCommand } from './start.mjs';
-import { ensureGh } from '../gh.mjs';
 
 /**
  * One-command onboarding for a clone: persist this machine's node identity
@@ -25,7 +24,6 @@ export async function joinCommand({
   logger.info(
     `   node-id=${saved.nodeId} | role=${saved.nodeRole} | slots=${saved.maxSlots}`,
   );
-  if (installGh) await ensureGh({ config, logger, env });
   logger.info('🚀 正在启动协同调度 daemon...');
-  await startCommand({ config, logger, once });
+  await startCommand({ config, logger, once, installGh, env });
 }
