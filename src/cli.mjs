@@ -9,6 +9,7 @@ import { doctorCommand } from './commands/doctor.mjs';
 import { startCommand } from './commands/start.mjs';
 import { validateCommand } from './commands/validate.mjs';
 import { setProjectEnabled } from './project-control.mjs';
+import { joinCommand } from './commands/join.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_JSON = path.resolve(HERE, '../package.json');
@@ -29,6 +30,8 @@ const HELP = `dsh-swarm ${VERSION}
   dsh-swarm validate            入池前校验：读取 ai-state 活跃任务并检查路径交集（冲突退出码 1）
   dsh-swarm validate --pending <worktree>
                                 合并待推送的 Architect 临时 worktree 一起校验
+  dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once]
+                                写入本节点配置并立即启动协同 daemon（clone 后一键接入）
   dsh-swarm start [--once]      启动调度守护进程（角色亲和 + 实时越界监听 + 门禁 + 合并回收）
   dsh-swarm enable              启用当前项目协同（ai-state 共享开关）
   dsh-swarm disable             禁用当前项目协同（所有节点停止抢新任务）
@@ -62,6 +65,8 @@ const HELP = `dsh-swarm ${VERSION}
   - 角色亲和仅限制正常抢单；活跃任务租约过期后任何在线节点都可以跨角色兜底接管。
   - validate 默认读取最新 ai-state；用 --pending <worktree> 可在推送前检查尚未入池的任务。
   - enable/disable 写入 ai-state 的 .ai-sync/config.json，是项目级共享开关；两台机器从此只维护一份状态。
+  - 从工具仓库 clone 后可直接执行 ./dsh-swarm join，无需先全局安装；join 会把本机节点身份保存到
+    .dsh-swarm/node.json，后续 start/status 自动复用。
   - 首次使用请先执行 init，并按输出提示把 main 与 ai-state 推送到远程。
 `;
 
@@ -73,10 +78,12 @@ const BOOLEAN_FLAGS = {
   validate: new Set(['--json']),
   enable: new Set(),
   disable: new Set(),
+  join: new Set(['--once']),
 };
 
 const VALUE_FLAGS = {
   validate: new Set(['--pending']),
+  join: new Set(['--node-id', '--role', '--slots']),
 };
 
 function parseFlags(command, args) {
@@ -128,7 +135,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
     console.log(VERSION);
     return 0;
   }
-  if (!['init', 'start', 'status', 'doctor', 'validate', 'enable', 'disable'].includes(command)) {
+  if (!['init', 'start', 'status', 'doctor', 'validate', 'enable', 'disable', 'join'].includes(command)) {
     console.error(`❌ 未知子命令: ${command}\n`);
     console.error(HELP);
     return 1;
@@ -141,7 +148,21 @@ export async function main(argv = process.argv.slice(2), options = {}) {
       return 0;
     }
 
-    const config = await loadConfig({ cwd, env });
+    const overrides = {};
+    if (command === 'join') {
+      if (values.has('--node-id')) overrides.nodeId = values.get('--node-id');
+      if (values.has('--role')) overrides.nodeRole = values.get('--role');
+      if (values.has('--slots')) {
+        const rawSlots = values.get('--slots');
+        const slots = Number(rawSlots);
+        if (!Number.isInteger(slots) || slots < 1) {
+          throw new UsageError(`--slots 必须是大于 0 的整数: ${rawSlots}`);
+        }
+        overrides.maxSlots = slots;
+      }
+    }
+
+    const config = await loadConfig({ cwd, env, overrides });
     const logger = createLogger({ prefix: config.nodeId, writer: console });
 
     if (command === 'init') {
@@ -162,6 +183,8 @@ export async function main(argv = process.argv.slice(2), options = {}) {
       await setProjectEnabled({ config, logger, enabled: true });
     } else if (command === 'disable') {
       await setProjectEnabled({ config, logger, enabled: false });
+    } else if (command === 'join') {
+      await joinCommand({ config, logger, once: flags.has('--once') });
     } else if (command === 'start') {
       await startCommand({ config, logger, once: flags.has('--once') });
     }

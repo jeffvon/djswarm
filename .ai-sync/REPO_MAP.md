@@ -19,9 +19,12 @@
 | 路径 | 导出/入口 | 用途 | 使用约束 |
 | --- | --- | --- | --- |
 | `bin/cli.mjs` | 可执行入口 | 调用 `src/cli.mjs` | package bin 入口 |
+| `dsh-swarm` | 仓库根启动器 | clone 后直接 `./dsh-swarm join`，无需先全局安装 | 只适用于本工具仓库 |
 | `src/cli.mjs` | `main` | 子命令解析、帮助、版本 | 新增命令需同步帮助和测试 |
-| `src/config.mjs` | `createConfig`、`loadConfig` | 环境变量、路径、角色、锁路径 | 配置默认值集中维护 |
+| `src/config.mjs` | `createConfig`、`loadConfig` | 环境变量、节点本地配置、路径、角色、锁路径 | 配置默认值集中维护 |
+| `src/node-config.mjs` | `readNodeConfigFile`、`writeNodeConfigFile` | 本机节点身份 `.dsh-swarm/node.json` | 不入 Git，按机器独立 |
 | `src/commands/init.mjs` | `initCommand` | 生成项目规范、模板、CI、本地 ai-state | 默认不覆盖已有文件 |
+| `src/commands/join.mjs` | `joinCommand` | 写入节点身份并启动 daemon | clone 后一键接入 |
 | `src/commands/start.mjs` | `startCommand` | daemon 信号处理与启动 | 一个项目/机器一个 daemon |
 | `src/commands/status.mjs` | `statusCommand` | 看板、任务/消息/共享开关 | 支持 `--json` |
 | `src/commands/validate.mjs` | `validateCommand` | 入池前路径/任务/保留路径校验 | 支持 `--pending` |
@@ -41,7 +44,7 @@
 | 路径 | 用途 | 备注 |
 | --- | --- | --- |
 | `test/helpers.mjs` | 临时仓库、bare remote、任务种子 | 不是测试文件本身 |
-| `test/*.test.mjs` | 单元与端到端测试 | 当前 44 项 |
+| `test/*.test.mjs` | 单元与端到端测试 | 当前 47 项 |
 | `tests/acceptance/` | 未来需求的验收测试 | 需同步更新 `package.json` 的 test 脚本 |
 
 ## 5. 维护规则

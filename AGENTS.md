@@ -141,4 +141,5 @@ PM 的完整可粘贴预设提示词在 `docs/templates/PM_AGENT_PROMPT.md`。
 - 任务/状态/消息/共享开关协议以 `src/tasks.mjs`、`src/state-store.mjs`、`src/messages.mjs`、`src/project-control.mjs` 为准；修改这些协议时同步更新测试和 `ARCHITECTURE.md`。
 - 新增功能需求写入 `docs/prds/dsh-swarm-<需求ID>.md`；新测试优先放在 `test/<需求ID>.test.mjs`。如果使用 `tests/acceptance/`，需要同步扩展根 `package.json` 的 `test` 脚本，否则验收测试不会被运行。
 - 本项目自身已接入 `dsh-swarm`；本地 `main` 和 `ai-state` 通过 `origin` 同步。不要手改 `.dsh-swarm/` 或远端 `ai-state` 的任务状态。
+- clone 后可使用仓库根的本地启动器 `./dsh-swarm join --node-id <id> --role <role> --slots <n>` 一键写入节点身份并启动；节点身份保存在本机 `.dsh-swarm/node.json`（不入 Git）。
 - **不要把这个工具项目本身或 `.dsh-swarm/` 复制到其他业务仓库来“实现协同”**。其他仓库应使用全局命令 `dsh-swarm init`，生成本地规范文件与 `ai-state` 分支；工具不需要进入业务仓库。

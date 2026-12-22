@@ -4,6 +4,7 @@ import path from 'node:path';
 import { UsageError } from './util.mjs';
 import { NODE_ROLES } from './tasks.mjs';
 import { runProcess } from './process.mjs';
+import { readNodeConfigFile } from './node-config.mjs';
 
 function intEnv(env, name, fallback, { min = 0, allowZero = true } = {}) {
   const raw = env[name];
@@ -41,14 +42,21 @@ function canonicalPath(value) {
 
 export function createConfig({ repoRoot, env = process.env, overrides = {} } = {}) {
   const root = canonicalPath(repoRoot || env.DSH_SWARM_REPO || process.cwd());
-  const maxSlots = overrides.maxSlots ?? intEnv(env, 'DSH_MAX_SLOTS', 2, { min: 1, allowZero: false });
+  const localRoot = path.resolve(overrides.localRoot ?? path.join(root, '.dsh-swarm'));
+  const nodeConfig = readNodeConfigFile(path.join(localRoot, 'node.json'));
+  const maxSlots = overrides.maxSlots
+    ?? intEnv(env, 'DSH_MAX_SLOTS', nodeConfig?.maxSlots ?? 2, { min: 1, allowZero: false });
+  if (!Number.isInteger(maxSlots) || maxSlots < 1) {
+    throw new UsageError(`DSH_MAX_SLOTS/节点配置的写槽位必须是大于 0 的整数: ${maxSlots}`);
+  }
   const heartbeatMs = overrides.heartbeatMs ?? intEnv(env, 'DSH_SWARM_HEARTBEAT_MS', 5 * 60 * 1000, { min: 1 });
   const leaseMs = overrides.leaseMs ?? intEnv(env, 'DSH_SWARM_LEASE_MS', 15 * 60 * 1000, { min: 2 });
   if (leaseMs <= heartbeatMs) {
     throw new UsageError('租约时间必须大于心跳间隔，否则任务会不断被判定为过期');
   }
 
-  const rawNodeRole = overrides.nodeRole ?? env.DSH_NODE_ROLE ?? 'ALL';
+  const rawNodeRole = overrides.nodeRole
+    ?? (env.DSH_NODE_ROLE || nodeConfig?.nodeRole || 'ALL');
   const nodeRole = String(rawNodeRole).trim().toUpperCase();
   if (!NODE_ROLES.includes(nodeRole)) {
     throw new UsageError(
@@ -62,7 +70,7 @@ export function createConfig({ repoRoot, env = process.env, overrides = {} } = {
     mainBranch: branchName(overrides.mainBranch ?? env.DSH_SWARM_MAIN_BRANCH ?? 'main', 'DSH_SWARM_MAIN_BRANCH'),
     stateBranch: branchName(overrides.stateBranch ?? env.DSH_SWARM_STATE_BRANCH ?? 'ai-state', 'DSH_SWARM_STATE_BRANCH'),
     remote: overrides.remote ?? env.DSH_SWARM_REMOTE ?? 'origin',
-    nodeId: overrides.nodeId ?? (env.DSH_NODE_ID || os.hostname()),
+    nodeId: overrides.nodeId ?? (env.DSH_NODE_ID || nodeConfig?.nodeId || os.hostname()),
     nodeRole,
     maxSlots,
     heartbeatMs,
@@ -82,7 +90,8 @@ export function createConfig({ repoRoot, env = process.env, overrides = {} } = {
   };
 
   config.repoRoot = canonicalPath(overrides.repoRoot ?? config.repoRoot);
-  config.localRoot = path.resolve(overrides.localRoot ?? path.join(config.repoRoot, '.dsh-swarm'));
+  config.localRoot = localRoot;
+  config.nodeConfigPath = path.join(localRoot, 'node.json');
   config.stateDir = path.resolve(overrides.stateDir ?? path.join(config.localRoot, 'state'));
   config.worktreeDir = path.resolve(overrides.worktreeDir ?? path.join(config.localRoot, 'worktrees'));
   config.lockDir = path.resolve(overrides.lockDir ?? path.join(config.localRoot, 'locks'));

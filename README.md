@@ -2,7 +2,7 @@
 
 > Git 分支 CAS + 独立 Worktree + 租约/Fencing + 三角色角色亲和 + 实时越界守卫 + 审计门禁：给 `dsh` 用的多机、多智能体协同编码调度器。
 
-`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，并在 v2.3.0 增加项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
+`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，并在 v2.4.0 增加 `join` 一键接入和本地启动器，并保留项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
 
 - **PM Agent** 在 `dsh web` 独立窗口把业务想法扩写成 PRD，推到 `main`；
 - **Architect** 冻结契约/Fixtures/验收测试，拆解互斥路径任务，`validate` 后写入 `ai-state`；
@@ -88,11 +88,41 @@
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.3.0
+dsh-swarm --version     # 应显示 2.4.0
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。
 > 不使用包管理器时也可以 `node bin/cli.mjs <command>`。
+
+### Clone 后一键加入（本项目）
+
+在 `dsh-swarm` 工具仓库里，clone 后可以直接使用仓库根目录的本地启动器，无需先全局安装：
+
+```bash
+git clone git@github.com:jeffvon/djswarm.git djswarm
+cd djswarm
+
+# Mac-01
+./dsh-swarm join --node-id mac-01 --role LEAD_DEV --slots 1
+
+# Mac-02
+./dsh-swarm join --node-id mac-02 --role SUPPORT_DEV --slots 2
+```
+
+`join` 会做两件事：
+
+1. 把节点身份写入 `.dsh-swarm/node.json`（本机文件，不提交）；
+2. 立即启动协同 daemon。
+
+后续不需要重复导出环境变量：
+
+```bash
+./dsh-swarm status
+./dsh-swarm start
+```
+
+节点配置优先级：命令行参数 > 环境变量 > `.dsh-swarm/node.json` > 默认值。  
+`./dsh-swarm` 适用于本工具仓库；如果把工具用于其他业务项目，仍建议 `pnpm add -g .` 安装全局命令，并在业务项目执行 `dsh-swarm init`。
 
 ### Worker 前置检查
 
@@ -212,6 +242,7 @@ PM Agent 在 `dsh web` 中独立运行，不占 `dsh-swarm` 槽位，也不参�
 | --- | --- |
 | `dsh-swarm init [--force]` | 生成三角色规范、模板、CI 与本地 `ai-state` 分支 |
 | `dsh-swarm validate [--pending <worktree>] [--json]` | 读取 `ai-state` 并合并 pending，检查参数/路径交集；冲突退出码 1 |
+| `dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once]` | 保存本机节点身份并启动 daemon；clone 后一键接入 |
 | `dsh-swarm start [--once]` | 启动角色亲和调度 daemon；`--once` 执行一轮并等待本轮任务 |
 | `dsh-swarm enable` | 启用当前项目协同（ai-state 共享开关） |
 | `dsh-swarm disable` | 禁用当前项目协同（所有节点停止抢新任务） |
@@ -325,6 +356,8 @@ Worker 写完后立即退出。daemon 会：
 | `DSH_SWARM_BUILD_LOCK` | `$TMPDIR/dsh-local-build.lock` | 本机编译锁目录 |
 | `DSH_SWARM_DEBUG` | - | `1` 输出调试信息/堆栈 |
 
+节点身份优先级：`join` 命令行参数 > 环境变量 > 本机 `.dsh-swarm/node.json` > 默认值。`join` 会写入这个本地文件，后续 `start` / `status` 会直接复用。
+
 ## 12. 合并回收
 
 `WAITING_MERGE` 任务用以下任一证据回收 `DONE`：
@@ -366,14 +399,17 @@ node --test test/daemon.test.mjs
 - 澄清消息发布与 `BLOCKED`；
 - `fs.watch` 实时越界强杀；
 - `init` 幂等、`doctor` 清理；
-- 项目级共享 `enable/disable` 开关与 daemon 禁用行为。
+- 项目级共享 `enable/disable` 开关与 daemon 禁用行为；
+- `join` 一键接入与 `.dsh-swarm/node.json` 节点身份优先级。
 
 ## 15. 目录结构
 
 ```text
+dsh-swarm                    仓库根的本地启动器（clone 后可直接 ./dsh-swarm）
 bin/cli.mjs                  可执行入口
 src/cli.mjs                  参数解析与帮助
-src/commands/                init / validate / start / status / doctor
+src/commands/                init / validate / join / start / status / doctor
+src/node-config.mjs          本机节点身份（.dsh-swarm/node.json）
 src/project-control.mjs      项目级 enable/disable 共享开关
 src/state-store.mjs          ai-state Worktree + CAS 状态事务
 src/daemon.mjs               角色调度、心跳、Worktree、审计、门禁、提交流程
@@ -384,6 +420,7 @@ src/audit.mjs                路径/防作弊/大小写审计
 src/locks.mjs                原子目录锁、PID/主机失效检测
 src/tasks.mjs                任务协议、glob 交集、角色、风险与命名规则
 src/template-files/          init 生成的规范/模板/CI/PM 提示词
+scripts/check-syntax.mjs     pnpm run typecheck 的实现
 docs/prd-analysis-v2.1.0.md  v2.1.0 PRD 分析与设计决策
 test/                        Node 内置测试
 ```
