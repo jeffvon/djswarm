@@ -1,5 +1,7 @@
 import path from 'node:path';
 import { writeNodeConfigFile } from '../node-config.mjs';
+import { PACKAGE_ROOT } from '../config.mjs';
+import { ensureNestedToolExclude } from '../git.mjs';
 import { startCommand } from './start.mjs';
 
 /**
@@ -15,6 +17,7 @@ export async function joinCommand({
   installGh = true,
   env = process.env,
 }) {
+  await ensureNestedToolExclude(config.repoRoot, PACKAGE_ROOT);
   const saved = await writeNodeConfigFile(config.nodeConfigPath, {
     nodeId: config.nodeId,
     nodeRole: config.nodeRole,

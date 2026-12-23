@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { TEMPLATE_FILES } from '../templates.mjs';
-import { readPackageScripts } from '../config.mjs';
-import { ensureLocalExclude, git, hasCommit, isGitRepo } from '../git.mjs';
+import { readPackageScripts, PACKAGE_ROOT } from '../config.mjs';
+import { ensureLocalExclude, ensureNestedToolExclude, git, hasCommit, isGitRepo } from '../git.mjs';
 import { ensureGh } from '../gh.mjs';
 
 const INIT_DIRS = [
@@ -47,6 +47,7 @@ export async function initCommand({
 
   if (isRepo) {
     await ensureLocalExclude(repoRoot, `${path.basename(config.localRoot)}/`);
+    await ensureNestedToolExclude(repoRoot, PACKAGE_ROOT);
   }
 
   let branchCreated = false;

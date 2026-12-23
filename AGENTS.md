@@ -144,4 +144,4 @@ PM 的完整可粘贴预设提示词在 `docs/templates/PM_AGENT_PROMPT.md`。
 - clone 后可使用仓库根的本地启动器 `./dsh-swarm join --node-id <id> --role <role> --slots <n>` 一键写入节点身份并启动；节点身份保存在本机 `.dsh-swarm/node.json`（不入 Git）。
 - 默认 Worker 是 `bin/dsh-worker.mjs`：每次任务读取 dsh web profile 的当前模型/凭据，并使用 headless 执行；不要把模型或 API key 写死为 DeepSeek，也不要把 key 复制进仓库。
 - `init` / `join` / `start` 会在缺少 gh 时下载官方发布包到本机 `.dsh-swarm/bin/gh`（不需要 Homebrew）；自动 PR 仍需一次 `gh auth login` 或 `GH_TOKEN`，不要提交 `.dsh-swarm/`。
-- **不要把这个工具项目本身或 `.dsh-swarm/` 复制到其他业务仓库来“实现协同”**。其他仓库应使用全局命令 `dsh-swarm init`，生成本地规范文件与 `ai-state` 分支；工具不需要进入业务仓库。
+- **工具仓库可以使用独立 clone 放在业务仓库的 `djSwarm/` 子目录**；它必须是独立 Git 仓库，不能把工具源码文件复制进业务根目录或提交进业务历史。`init`/`join` 会自动把该嵌套目录加入业务仓库的 `.git/info/exclude`。其他仓库也可以使用全局命令 `dsh-swarm init`。
