@@ -4,7 +4,7 @@
   "role": "SUPPORT_DEV",
   "priority": 2,
   "title": "创建 Mac-02 协同验证记录",
-  "status": "CLAIMED",
+  "status": "IN_PROGRESS",
   "risk_level": "LOW",
   "locked_paths": [
     "docs/validation/mac-02.md"
@@ -19,9 +19,9 @@
   "claimed_at": 1797992012073,
   "last_heartbeat_at": 1797992012073,
   "claimer_role": "SUPPORT_DEV",
-  "updated_at": 1797992012073,
-  "branch": null,
-  "worker_started_at": 1797992001098,
+  "updated_at": 1797992016883,
+  "branch": "auto/feat-collab-smoke-t2-t2",
+  "worker_started_at": 1797992015737,
   "pr_branch": null,
   "blocked_reason": null
 }
