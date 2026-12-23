@@ -4,12 +4,20 @@
   "role": "SUPPORT_DEV",
   "priority": 2,
   "title": "创建 Mac-02 协同验证记录",
-  "status": "TODO",
+  "status": "CLAIMED",
   "risk_level": "LOW",
-  "locked_paths": ["docs/validation/mac-02.md"],
+  "locked_paths": [
+    "docs/validation/mac-02.md"
+  ],
   "depends_on": [],
-  "owner": null,
-  "claim_token": 0,
+  "owner": "mac-02",
+  "claim_token": 1,
   "retry_count": 0,
-  "last_error": null
+  "last_error": null,
+  "heartbeat_at": 1797991997529,
+  "lease_expires_at": 1797992897529,
+  "claimed_at": 1797991997529,
+  "last_heartbeat_at": 1797991997529,
+  "claimer_role": "SUPPORT_DEV",
+  "updated_at": 1797991997529
 }
