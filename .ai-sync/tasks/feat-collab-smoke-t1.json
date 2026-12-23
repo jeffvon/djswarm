@@ -4,23 +4,12 @@
   "role": "LEAD_DEV",
   "priority": 1,
   "title": "创建 Mac-01 协同验证记录",
-  "status": "BLOCKED",
+  "status": "TODO",
   "risk_level": "LOW",
-  "locked_paths": [
-    "docs/validation/mac-01.md"
-  ],
+  "locked_paths": ["docs/validation/mac-01.md"],
   "depends_on": [],
-  "owner": "mac-01",
-  "claim_token": 1,
-  "retry_count": 1,
-  "last_error": "编码过程中触发实时越界拦截: 修改了未授权路径 docs/validation/.mac-01.md.50411.ef30bd3f-264b-4915-a512-60bc0d482c57.tmpdir/mac-01.md.tmp（允许范围: [\"docs/validation/mac-01.md\"]）",
-  "heartbeat_at": null,
-  "lease_expires_at": null,
-  "claimed_at": 1797987026225,
-  "last_heartbeat_at": 1797987026225,
-  "claimer_role": "LEAD_DEV",
-  "updated_at": 1797987094536,
-  "branch": "auto/feat-collab-smoke-t1-t1",
-  "worker_started_at": 1797987034168,
-  "blocked_reason": "LIVE_GUARD_VIOLATION"
+  "owner": null,
+  "claim_token": 0,
+  "retry_count": 0,
+  "last_error": null
 }
