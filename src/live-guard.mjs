@@ -79,6 +79,12 @@ function atomicWriteTarget(relativePath) {
   return null;
 }
 
+function isWorktreeScratch(relativePath, worktreePath) {
+  const scratch = path.basename(worktreePath);
+  if (!scratch) return false;
+  return relativePath === scratch || relativePath.startsWith(`${scratch}/`);
+}
+
 function isAllowedAtomicWrite(relativePath, task) {
   const atomic = atomicWriteTarget(relativePath);
   if (!atomic) return false;
@@ -153,6 +159,7 @@ export function startLiveGuard({ worktreePath, task, logger, onViolation }) {
         );
         return;
       }
+      if (isWorktreeScratch(relativePath, worktreePath)) return;
       if (dirMayContainPaths(relativePath, task.locked_paths)) return;
       if (isIgnoredEventPath(`${relativePath}/`)) return;
       trigger(
@@ -169,6 +176,7 @@ export function startLiveGuard({ worktreePath, task, logger, onViolation }) {
       );
       return;
     }
+    if (isWorktreeScratch(relativePath, worktreePath)) return;
     if (pathMatchesAllowed(relativePath, task.locked_paths)) return;
     if (isIgnoredEventPath(relativePath)) return;
     trigger(
