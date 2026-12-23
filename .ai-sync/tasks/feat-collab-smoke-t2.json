@@ -4,22 +4,24 @@
   "role": "SUPPORT_DEV",
   "priority": 2,
   "title": "创建 Mac-02 协同验证记录",
-  "status": "IN_PROGRESS",
+  "status": "TODO",
   "risk_level": "LOW",
   "locked_paths": [
     "docs/validation/mac-02.md"
   ],
   "depends_on": [],
-  "owner": "mac-02",
+  "owner": null,
   "claim_token": 1,
-  "retry_count": 0,
-  "last_error": null,
-  "heartbeat_at": 1797987013211,
-  "lease_expires_at": 1797987913211,
+  "retry_count": 1,
+  "last_error": "编码智能体退出码 1: 创建 Mac-02 协同验证记录",
+  "heartbeat_at": null,
+  "lease_expires_at": null,
   "claimed_at": 1797987013211,
   "last_heartbeat_at": 1797987013211,
   "claimer_role": "SUPPORT_DEV",
-  "updated_at": 1797987018642,
-  "branch": "auto/feat-collab-smoke-t2-t1",
-  "worker_started_at": 1797987017409
+  "updated_at": 1797987022846,
+  "branch": null,
+  "worker_started_at": 1797987017409,
+  "pr_branch": null,
+  "blocked_reason": null
 }
