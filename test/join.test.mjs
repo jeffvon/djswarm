@@ -104,6 +104,7 @@ test('local ./dsh-swarm join writes node identity and starts one-command collabo
     ...cleanEnv,
     DSH_SWARM_GH: '0',
     DSH_SWARM_PM: 'true',
+    DSH_SWARM_BUILD_LOCK: project.config.buildLockPath,
     DSH_SWARM_AGENT_CMD: project.config.agentCommand,
   };
 
