@@ -12,6 +12,7 @@ import {
   isAbortError,
   sleep,
   truncate,
+  normalizePosixPath,
 } from './util.mjs';
 import {
   ACTIVE_STATUSES,
@@ -37,6 +38,21 @@ import { runProcess } from './process.mjs';
 
 const GATE_SCRIPTS = ['typecheck', 'build', 'test'];
 const ACTIVE_STATUS_LIST = [...ACTIVE_STATUSES];
+
+function ensureLockedParentDirs(worktreePath, lockedPaths) {
+  for (const rawPattern of lockedPaths || []) {
+    const pattern = normalizePosixPath(rawPattern).replace(/\/+$/, '');
+    if (!pattern) continue;
+    const parts = pattern.split('/').filter(Boolean);
+    const wildcardIndex = parts.findIndex((part) => /[*?[]/.test(part));
+    const dirParts = wildcardIndex === -1 ? parts.slice(0, -1) : parts.slice(0, wildcardIndex);
+    if (dirParts.length === 0) continue;
+    const dir = path.resolve(worktreePath, ...dirParts);
+    if (dir !== worktreePath && !dir.startsWith(`${worktreePath}${path.sep}`)) continue;
+    if (dir.split(path.sep).includes('.git')) continue;
+    fs.mkdirSync(dir, { recursive: true });
+  }
+}
 
 function throwIfAborted(signal) {
   if (signal?.aborted) {
@@ -325,6 +341,7 @@ export async function runDaemon({ config, logger, once = false, signal = null } 
         throw new SwarmError(`创建任务 Worktree 失败 (${branch})${detail ? `\n${detail}` : ''}`);
       }
       baseSha = (await git(['rev-parse', 'HEAD'], { cwd: worktreePath })).stdout.trim();
+      ensureLockedParentDirs(worktreePath, task.locked_paths);
 
       await store.updateTask(filename, {
         nodeId: config.nodeId,
