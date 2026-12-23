@@ -88,7 +88,7 @@
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.6.4
+dsh-swarm --version     # 应显示 2.6.5
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。

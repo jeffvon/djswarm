@@ -165,6 +165,25 @@ fs.rmdirSync(temp);
   assert.equal(task.blocked_reason, null);
 });
 
+test('daemon pre-creates parent directories for exact file targets', async (t) => {
+  const worker = `
+import fs from 'node:fs';
+fs.writeFileSync('docs/validation/new/nested.md', '# nested\\n');
+`;
+  const project = await createProject(t, {
+    workerCommand: worker,
+    configOverrides: { workerTimeoutMs: 5000, liveGuard: true },
+  });
+  const { config, repo } = project;
+  await seedTask(repo, baseTask({ locked_paths: ['docs/validation/new/nested.md'] }));
+
+  await runDaemon({ config, logger: project.logger, once: true });
+  const store = await new StateStore({ config, logger: project.logger }).init({ allowStale: true });
+  const task = (await store.readTasks()).find((item) => item.task.id === 't1').task;
+  assert.equal(task.status, 'WAITING_MERGE');
+  assert.equal(task.blocked_reason, null);
+});
+
 test('live guard tolerates root _tmp_ staging before rename', async (t) => {
   const worker = `
 import fs from 'node:fs';
