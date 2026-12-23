@@ -48,6 +48,10 @@ function isIgnoredEventPath(relativePath) {
   if (parts.some((part) => part === 'node_modules' || part === '.git')) return true;
   const base = parts[parts.length - 1];
   if (base === '.ds_store' || base === '.eslintcache') return true;
+  // Some model/tool file writes stage through a root-level _tmp_* file before
+  // renaming it to the target. Keep the final audit authoritative while not
+  // killing the Worker for this transient implementation detail.
+  if (base.startsWith('_tmp_')) return true;
   if (base.endsWith('.tsbuildinfo')) return true;
   return false;
 }
