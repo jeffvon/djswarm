@@ -20,7 +20,7 @@
   "claimed_at": 1797997089743,
   "last_heartbeat_at": 1797997089743,
   "claimer_role": "SUPPORT_DEV",
-  "updated_at": 1797997269764,
+  "updated_at": 1797997278090,
   "branch": "auto/feat-collab-smoke-t2-t1",
   "worker_started_at": 1797997093311,
   "verifying_started_at": 1797997187949,
@@ -28,5 +28,6 @@
   "commit_sha": "694e5f6d74556daf0100225144d83991ab87ce78",
   "blocked_reason": null,
   "worker_finished_at": 1797997258268,
-  "pr_url": "https://github.com/jeffvon/djswarm/pull/8"
+  "pr_url": "https://github.com/jeffvon/djswarm/pull/8",
+  "pr_number": 8
 }
