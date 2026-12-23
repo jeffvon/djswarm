@@ -141,6 +141,30 @@ setTimeout(() => {}, 30000);
 });
 
 
+test('live guard allows dsh atomic-write staging for an allowed exact file', async (t) => {
+  const worker = `
+import fs from 'node:fs';
+const dir = 'docs/validation';
+const temp = dir + '/.mac-01.md.12345.11111111-2222-3333-4444-555555555555.tmpdir';
+fs.mkdirSync(temp, { recursive: true });
+fs.writeFileSync(temp + '/mac-01.md.tmp', '# Mac-01\\n');
+fs.renameSync(temp + '/mac-01.md.tmp', dir + '/mac-01.md');
+fs.rmdirSync(temp);
+`;
+  const project = await createProject(t, {
+    workerCommand: worker,
+    configOverrides: { workerTimeoutMs: 5000, liveGuard: true },
+  });
+  const { config, repo } = project;
+  await seedTask(repo, baseTask({ locked_paths: ['docs/validation/mac-01.md'] }));
+
+  await runDaemon({ config, logger: project.logger, once: true });
+  const store = await new StateStore({ config, logger: project.logger }).init({ allowStale: true });
+  const task = (await store.readTasks()).find((item) => item.task.id === 't1').task;
+  assert.equal(task.status, 'WAITING_MERGE');
+  assert.equal(task.blocked_reason, null);
+});
+
 test('daemon claims the lower priority number first when slots are limited', async (t) => {
   const worker = `
 import fs from 'node:fs';
