@@ -1,6 +1,6 @@
 {
   "name": "dsh-swarm",
-  "version": "2.6.5",
+  "version": "2.6.6",
   "description": "Git-backed three-role (PM / LEAD_DEV / SUPPORT_DEV) multi-machine coding-agent swarm orchestrator for dsh.",
   "type": "module",
   "bin": {

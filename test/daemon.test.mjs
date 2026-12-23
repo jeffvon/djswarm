@@ -55,7 +55,7 @@ test('start --once claims, audits, gates, rebases, pushes and reconciles DONE af
 
 test('repeated worker failures transition to BLOCKED after the retry fuse', async (t) => {
   const project = await createProject(t, {
-    workerCommand: 'process.exit(1);\n',
+    workerCommand: 'console.error("worker boom"); process.exit(1);\n',
     configOverrides: { maxRetries: 3 },
   });
   const { config, repo } = project;
@@ -66,6 +66,7 @@ test('repeated worker failures transition to BLOCKED after the retry fuse', asyn
     await runDaemon({ config, logger: project.logger, once: true });
     const tasks = await store.readTasks();
     const task = tasks.find((item) => item.task.id === 't1').task;
+    assert.match(task.last_error, /worker boom/);
     if (attempt < 3) {
       assert.equal(task.status, 'TODO');
       assert.equal(task.retry_count, attempt);
