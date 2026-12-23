@@ -1,0 +1,15 @@
+{
+  "id": "t2",
+  "req_id": "feat-collab-smoke",
+  "role": "SUPPORT_DEV",
+  "priority": 2,
+  "title": "创建 Mac-02 协同验证记录",
+  "status": "TODO",
+  "risk_level": "LOW",
+  "locked_paths": ["docs/validation/mac-02.md"],
+  "depends_on": [],
+  "owner": null,
+  "claim_token": 0,
+  "retry_count": 0,
+  "last_error": null
+}
