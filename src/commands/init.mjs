@@ -5,6 +5,24 @@ import { readPackageScripts, PACKAGE_ROOT } from '../config.mjs';
 import { ensureLocalExclude, ensureNestedToolExclude, git, hasCommit, isGitRepo } from '../git.mjs';
 import { ensureGh } from '../gh.mjs';
 
+async function alignWorkflowPackageManager(repoRoot) {
+  try {
+    const pkg = JSON.parse(await fs.promises.readFile(path.join(repoRoot, 'package.json'), 'utf8'));
+    if (typeof pkg.packageManager !== 'string' || !pkg.packageManager.startsWith('pnpm@')) return false;
+    const workflow = path.join(repoRoot, '.github/workflows/ai-gate.yml');
+    const current = await fs.promises.readFile(workflow, 'utf8');
+    const next = current.replace(
+      "        with:\n          version: 10\n",
+      '',
+    );
+    if (next === current) return false;
+    await fs.promises.writeFile(workflow, next, 'utf8');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const INIT_DIRS = [
   '.ai-sync/requirements',
   '.ai-sync/tasks',
@@ -23,6 +41,7 @@ export async function initCommand({
   force = false,
   installGh = true,
   env = process.env,
+  nextSteps = true,
 }) {
   const repoRoot = config.repoRoot;
   const isRepo = await isGitRepo(repoRoot);
@@ -46,6 +65,8 @@ export async function initCommand({
   }
 
   if (isRepo) {
+    const aligned = await alignWorkflowPackageManager(repoRoot);
+    if (aligned) logger.info('已让 CI workflow 使用 package.json 的 packageManager 版本（避免 pnpm 版本冲突）');
     await ensureLocalExclude(repoRoot, `${path.basename(config.localRoot)}/`);
     await ensureNestedToolExclude(repoRoot, PACKAGE_ROOT);
   }
@@ -98,25 +119,28 @@ export async function initCommand({
     logger.info(`🌿 ${config.stateBranch} 分支已存在`);
   }
 
-  logger.info('');
-  logger.info('下一步:');
-  logger.info('  1. 按项目实际技术栈调整 ARCHITECTURE.md；确保 package.json 包含 typecheck / build / test scripts。');
-  logger.info('  2. 在 dsh web 中创建「产品经理 (PM)」Agent 预设，提示词见 docs/templates/PM_AGENT_PROMPT.md。');
-  logger.info(`  3. Mac-01（LEAD_DEV）: export DSH_NODE_ID=mac-01 DSH_NODE_ROLE=LEAD_DEV DSH_MAX_SLOTS=1`);
-  logger.info(`  4. Mac-02（SUPPORT_DEV）: export DSH_NODE_ID=mac-02 DSH_NODE_ROLE=SUPPORT_DEV DSH_MAX_SLOTS=2`);
-  logger.info('  5. git add . && git commit -m "chore: init dsh-swarm workflow"');
-  logger.info(`  6. git push -u ${config.remote} ${config.mainBranch} ${config.stateBranch}`);
-  logger.info('  7. 在 GitHub 分支保护中要求 ai-gate 通过，并开启 Allow auto-merge。');
-  logger.info('  8. Worker 编码前先写任务到 ai-state 的临时 worktree，再运行:');
-  logger.info('     dsh-swarm validate --pending <architect-worktree>');
-  logger.info(`  9. dsh-swarm start   # 本机角色 ${config.nodeRole}，初始槽位 ${config.maxSlots}`);
-  logger.info(' 10. dsh-swarm enable / disable   # 按项目开关协同（ai-state 共享；无需重启 daemon）');
   if (missingScripts.length > 0) {
     logger.warn(`⚠️ package.json 缺少 scripts: ${missingScripts.join(', ')}；门禁执行前必须补齐。`);
   }
-  logger.info('');
-  logger.info(`提示: Worker 默认命令为 "${config.agentCommand}"（cwd 会设置为独立 Worktree）；可用 DSH_SWARM_AGENT_CMD 替换。`);
-  logger.info('确认 dsh-swarm 默认 Worker 可用（复用 dsh web 当前模型）后再启动调度器；如需替换可用 DSH_SWARM_AGENT_CMD。');
+
+  if (nextSteps) {
+    logger.info('');
+    logger.info('下一步:');
+    logger.info('  推荐：全新项目直接在业务根目录执行 dsh-swarm start，它会自动完成初始化、提交、推送和身份保存。');
+    logger.info('  以下步骤适用于已经手动 init 的项目：');
+    logger.info('  1. 按项目实际技术栈调整 ARCHITECTURE.md；确保 package.json 包含 typecheck / build / test scripts。');
+    logger.info('  2. 在 dsh web 中创建「产品经理 (PM)」Agent 预设，提示词见 docs/templates/PM_AGENT_PROMPT.md。');
+    logger.info('  3. 提交并推送初始化文件: git add . && git commit -m "chore: init dsh-swarm workflow"');
+    logger.info(`  4. git push -u ${config.remote} ${config.mainBranch} ${config.stateBranch}`);
+    logger.info('  5. 在 GitHub 分支保护中要求 quality-gate 通过，并开启 Allow auto-merge。');
+    logger.info('  6. 首次在某台机器启动: dsh-swarm start --node-id <id> --role <role> --slots <n>');
+    logger.info('     （身份会被自动记住；后续只需 dsh-swarm start）');
+    logger.info('  7. Worker 编码前先写任务到 ai-state 的临时 worktree，再运行 dsh-swarm validate --pending <architect-worktree>');
+    logger.info('  8. dsh-swarm enable / disable   # 按项目开关协同（ai-state 共享；无需重启 daemon）');
+    logger.info('');
+    logger.info(`提示: Worker 默认命令为 "${config.agentCommand}"（cwd 会设置为独立 Worktree）；可用 DSH_SWARM_AGENT_CMD 替换。`);
+    logger.info('确认 dsh-swarm 默认 Worker 可用（复用 dsh web 当前模型）后再启动调度器；如需替换可用 DSH_SWARM_AGENT_CMD。');
+  }
 
   return { written, skipped, branchCreated, branchExists, missingScripts, gh };
 }

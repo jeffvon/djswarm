@@ -32,9 +32,11 @@ const HELP = `dsh-swarm ${VERSION}
   dsh-swarm validate            入池前校验：读取 ai-state 活跃任务并检查路径交集（冲突退出码 1）
   dsh-swarm validate --pending <worktree>
                                 合并待推送的 Architect 临时 worktree 一起校验
+  dsh-swarm start [--node-id <id>] [--role <role>] [--slots <n>] [--once] [--no-gh]
+                                一键启动：未初始化项目会自动 init、提交并推送初始化文件、
+                                保存本机节点身份，然后启动协同 daemon
   dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once] [--no-gh]
-                                写入本节点配置并立即启动协同 daemon（clone 后一键接入）
-  dsh-swarm start [--once]      启动调度守护进程（角色亲和 + 实时越界监听 + 门禁 + 合并回收）
+                                写入本节点配置并立即启动协同 daemon（start 的兼容别名）
   dsh-swarm enable              启用当前项目协同（ai-state 共享开关）
   dsh-swarm disable             禁用当前项目协同（所有节点停止抢新任务）
   dsh-swarm status [--json]     查看 AI 任务看板与待 PM 处理的需求澄清消息
@@ -43,6 +45,7 @@ const HELP = `dsh-swarm ${VERSION}
   dsh-swarm --help              打印帮助
 
 常用环境变量:
+  DSH_SWARM_HOME                机器级身份目录（默认 ~/.dsh-swarm，identity.json）
   DSH_NODE_ID                   节点 ID（默认 hostname）
   DSH_NODE_ROLE                 节点角色：LEAD_DEV / SUPPORT_DEV / ALL（默认 ALL）
   DSH_MAX_SLOTS                 本机并发写槽位（默认 2；Mac-01 建议 1）
@@ -75,14 +78,17 @@ const HELP = `dsh-swarm ${VERSION}
   - enable/disable 写入 ai-state 的 .ai-sync/config.json，是项目级共享开关；两台机器从此只维护一份状态。
   - 从工具仓库 clone 后可直接执行 ./dsh-swarm join，无需先全局安装；join 会把本机节点身份保存到
     .dsh-swarm/node.json，后续 start/status 自动复用。
-  - 首次使用请先执行 init，并按输出提示把 main 与 ai-state 推送到远程。
+  - 新项目在业务根目录克隆 djSwarm 后，直接运行 ./djSwarm/dsh-swarm start；它会自动 init、
+    提交并推送初始化文件，并保存本机节点身份。之后的其它新项目只需同样运行 start。
+  - 机器级节点身份保存在 ~/.dsh-swarm/identity.json（可用 DSH_SWARM_HOME 覆盖），项目本地
+    .dsh-swarm/node.json 优先；首次可用 --node-id/--role/--slots 或环境变量指定一次。
   - init/join/start 缺少 gh 时自动下载官方发布包到项目本地 .dsh-swarm/bin/gh，不需要 Homebrew；
     自动 PR/合并还需一次 gh auth login 或设置 GH_TOKEN。
 `;
 
 const BOOLEAN_FLAGS = {
   init: new Set(['--force', '--no-gh']),
-  start: new Set(['--once']),
+  start: new Set(['--once', '--no-gh']),
   status: new Set(['--json']),
   doctor: new Set(['--force']),
   validate: new Set(['--json']),
@@ -93,6 +99,7 @@ const BOOLEAN_FLAGS = {
 
 const VALUE_FLAGS = {
   validate: new Set(['--pending']),
+  start: new Set(['--node-id', '--role', '--slots']),
   join: new Set(['--node-id', '--role', '--slots']),
 };
 
@@ -159,7 +166,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
     }
 
     const overrides = {};
-    if (command === 'join') {
+    if (command === 'join' || command === 'start') {
       if (values.has('--node-id')) overrides.nodeId = values.get('--node-id');
       if (values.has('--role')) overrides.nodeRole = values.get('--role');
       if (values.has('--slots')) {
@@ -208,7 +215,13 @@ export async function main(argv = process.argv.slice(2), options = {}) {
         env,
       });
     } else if (command === 'start') {
-      await startCommand({ config, logger, once: flags.has('--once'), env });
+      await startCommand({
+        config,
+        logger,
+        once: flags.has('--once'),
+        installGh: !flags.has('--no-gh'),
+        env,
+      });
     }
     return 0;
   } catch (error) {

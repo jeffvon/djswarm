@@ -7,6 +7,7 @@ import { createConfig } from '../src/config.mjs';
 import { StateStore } from '../src/state-store.mjs';
 import { runProcess } from '../src/process.mjs';
 import {
+  readGlobalNodeConfig,
   readNodeConfigFile,
   writeNodeConfigFile,
 } from '../src/node-config.mjs';
@@ -43,9 +44,10 @@ test('node identity file round-trips and is used with env/override precedence', 
     maxSlots: 3,
   });
 
+  const home = { DSH_SWARM_HOME: path.join(root, 'dsh-swarm-home') };
   const fromFile = createConfig({
     repoRoot: repo,
-    env: {},
+    env: home,
     overrides: { heartbeatMs: 1000, leaseMs: 3000 },
   });
   assert.equal(fromFile.nodeId, 'mac-file');
@@ -55,6 +57,7 @@ test('node identity file round-trips and is used with env/override precedence', 
   const fromEnv = createConfig({
     repoRoot: repo,
     env: {
+      ...home,
       DSH_NODE_ID: 'mac-env',
       DSH_NODE_ROLE: 'LEAD_DEV',
       DSH_MAX_SLOTS: '4',
@@ -67,7 +70,7 @@ test('node identity file round-trips and is used with env/override precedence', 
 
   const fromOverride = createConfig({
     repoRoot: repo,
-    env: { DSH_NODE_ID: 'mac-env', DSH_NODE_ROLE: 'LEAD_DEV' },
+    env: { ...home, DSH_NODE_ID: 'mac-env', DSH_NODE_ROLE: 'LEAD_DEV' },
     overrides: {
       nodeId: 'mac-override',
       nodeRole: 'ALL',
@@ -87,7 +90,7 @@ test('invalid node identity fails loudly', async (t) => {
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, '{"nodeRole":"QA"}\n', 'utf8');
   assert.throws(
-    () => createConfig({ repoRoot: root, env: {}, overrides: {} }),
+    () => createConfig({ repoRoot: root, env: { DSH_SWARM_HOME: path.join(root, 'home') }, overrides: {} }),
     /nodeRole/,
   );
 });
@@ -100,8 +103,10 @@ test('local ./dsh-swarm join writes node identity and starts one-command collabo
   delete cleanEnv.DSH_NODE_ID;
   delete cleanEnv.DSH_NODE_ROLE;
   delete cleanEnv.DSH_MAX_SLOTS;
+  const home = path.join(project.root, 'dsh-swarm-home');
   const env = {
     ...cleanEnv,
+    DSH_SWARM_HOME: home,
     DSH_SWARM_GH: '0',
     DSH_SWARM_PM: 'true',
     DSH_SWARM_BUILD_LOCK: project.config.buildLockPath,
@@ -121,6 +126,10 @@ test('local ./dsh-swarm join writes node identity and starts one-command collabo
   assert.equal(nodeConfig.nodeId, 'mac-01');
   assert.equal(nodeConfig.nodeRole, 'LEAD_DEV');
   assert.equal(nodeConfig.maxSlots, 1);
+  const globalNode = readGlobalNodeConfig(env);
+  assert.equal(globalNode.nodeId, 'mac-01');
+  assert.equal(globalNode.nodeRole, 'LEAD_DEV');
+  assert.equal(globalNode.maxSlots, 1);
 
   const store = await new StateStore({ config: project.config, logger: project.logger })
     .init({ allowStale: true });
@@ -130,7 +139,7 @@ test('local ./dsh-swarm join writes node identity and starts one-command collabo
 
   const status = await runProcess(WRAPPER, ['status', '--json'], {
     cwd: project.repo,
-    env: { ...cleanEnv, DSH_SWARM_GH: '0' },
+    env: { ...cleanEnv, DSH_SWARM_HOME: home, DSH_SWARM_GH: '0' },
   });
   assert.equal(status.code, 0, status.stderr);
   const data = JSON.parse(status.stdout);

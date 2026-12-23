@@ -141,7 +141,8 @@ PM 的完整可粘贴预设提示词在 `docs/templates/PM_AGENT_PROMPT.md`。
 - 任务/状态/消息/共享开关协议以 `src/tasks.mjs`、`src/state-store.mjs`、`src/messages.mjs`、`src/project-control.mjs` 为准；修改这些协议时同步更新测试和 `ARCHITECTURE.md`。
 - 新增功能需求写入 `docs/prds/dsh-swarm-<需求ID>.md`；新测试优先放在 `test/<需求ID>.test.mjs`。如果使用 `tests/acceptance/`，需要同步扩展根 `package.json` 的 `test` 脚本，否则验收测试不会被运行。
 - 本项目自身已接入 `dsh-swarm`；本地 `main` 和 `ai-state` 通过 `origin` 同步。不要手改 `.dsh-swarm/` 或远端 `ai-state` 的任务状态。
-- clone 后可使用仓库根的本地启动器 `./dsh-swarm join --node-id <id> --role <role> --slots <n>` 一键写入节点身份并启动；节点身份保存在本机 `.dsh-swarm/node.json`（不入 Git）。
+- clone 后可使用仓库根的本地启动器 `./dsh-swarm start --node-id <id> --role <role> --slots <n>` 一键写入节点身份并启动；`start` 在未初始化项目上会自动 `init`、提交并推送初始化文件。机器级身份保存在 `~/.dsh-swarm/identity.json`（可用 `DSH_SWARM_HOME` 覆盖），项目本地 `.dsh-swarm/node.json` 优先，后续新项目无需重复填写节点参数。
 - 默认 Worker 是 `bin/dsh-worker.mjs`：每次任务读取 dsh web profile 的当前模型/凭据，并使用 headless 执行；不要把模型或 API key 写死为 DeepSeek，也不要把 key 复制进仓库。
 - `init` / `join` / `start` 会在缺少 gh 时下载官方发布包到本机 `.dsh-swarm/bin/gh`（不需要 Homebrew）；自动 PR 仍需一次 `gh auth login` 或 `GH_TOKEN`，不要提交 `.dsh-swarm/`。
-- **工具仓库可以使用独立 clone 放在业务仓库的 `djSwarm/` 子目录**；它必须是独立 Git 仓库，不能把工具源码文件复制进业务根目录或提交进业务历史。`init`/`join` 会自动把该嵌套目录加入业务仓库的 `.git/info/exclude`。其他仓库也可以使用全局命令 `dsh-swarm init`。
+- 业务项目首次接入推荐在根目录克隆 `djSwarm/` 后直接执行 `./djSwarm/dsh-swarm start`：会自动生成模板、创建 `ai-state`、提交并推送初始化文件；节点角色只需每台机器首次指定一次。
+- **工具仓库可以使用独立 clone 放在业务仓库的 `djSwarm/` 子目录**；它必须是独立 Git 仓库，不能把工具源码文件复制进业务根目录或提交进业务历史。`start`/`init`/`join` 会自动把该嵌套目录加入业务仓库的 `.git/info/exclude`。其他仓库也可以使用全局命令 `dsh-swarm init`。
