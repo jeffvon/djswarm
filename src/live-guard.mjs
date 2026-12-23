@@ -87,6 +87,17 @@ function isWorktreeScratch(relativePath, worktreePath) {
   return relativePath === scratch || relativePath.startsWith(`${scratch}/`);
 }
 
+function isAllowedTempForTarget(relativePath, task) {
+  const parts = relativePath.split('/').filter(Boolean);
+  const base = parts.pop();
+  const match = base?.match(/^\.(.+)\.\d+\.\d+\.tmp$/);
+  if (!match) return false;
+  const target = [...parts, match[1]].join('/');
+  if (protectedPathReason(target)) return false;
+  if (isClarificationMessagePathForTask(target, task)) return true;
+  return pathMatchesAllowed(target, task.locked_paths);
+}
+
 function isAllowedAtomicWrite(relativePath, task) {
   const atomic = atomicWriteTarget(relativePath);
   if (!atomic) return false;
@@ -141,6 +152,8 @@ export function startLiveGuard({ worktreePath, task, logger, onViolation }) {
     // .<name>.<pid>.<uuid>.tmpdir/<name>.tmp inside the target directory.
     // Permit that staging only when the final target is authorized.
     if (isAllowedAtomicWrite(relativePath, task)) return;
+    // pnpm and similar atomic writers use .<target>.<pid>.<n>.tmp.
+    if (isAllowedTempForTarget(relativePath, task)) return;
 
     const absolute = path.join(worktreePath, relativePath);
     let isDirectory = false;
