@@ -4,23 +4,24 @@
   "role": "LEAD_DEV",
   "priority": 1,
   "title": "创建 Mac-01 协同验证记录",
-  "status": "VERIFYING",
+  "status": "TODO",
   "risk_level": "LOW",
   "locked_paths": [
     "docs/validation/mac-01.md"
   ],
   "depends_on": [],
-  "owner": "mac-01",
+  "owner": null,
   "claim_token": 1,
   "retry_count": 0,
-  "last_error": null,
-  "heartbeat_at": 1797987381383,
-  "lease_expires_at": 1797988281383,
+  "last_error": "节点停机或任务被中断，已释放",
+  "heartbeat_at": null,
+  "lease_expires_at": null,
   "claimed_at": 1797987381383,
   "last_heartbeat_at": 1797987381383,
   "claimer_role": "LEAD_DEV",
-  "updated_at": 1797987435654,
-  "branch": "auto/feat-collab-smoke-t1-t1",
+  "updated_at": 1797987577884,
+  "branch": null,
   "worker_started_at": 1797987389552,
-  "verifying_started_at": 1797987430685
+  "verifying_started_at": 1797987430685,
+  "pr_branch": null
 }
