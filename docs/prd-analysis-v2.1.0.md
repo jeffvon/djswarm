@@ -1,4 +1,4 @@
-> 后续：v2.2.0 增加了本地项目级 `enable/disable`；v2.3.0 改为 `ai-state:.ai-sync/config.json` 的项目级共享开关；v2.4.0 增加 `join` 一键接入与仓库根本地启动器；v2.5.0 增加读取 dsh web 当前模型与凭据的 Worker 包装器；v2.6.0 增加 init/join 自动下载项目本地 gh，v2.6.1 扩展到 start；v2.6.2 修复 dsh 原子写临时目录被 live guard 误判；v2.6.3 修复自举门禁测试的构建锁死锁；v2.6.4 允许 Writer 的根级 `_tmp_` 暂存并加强 Worker 提示；v2.6.5 预创建 locked_paths 父目录；v2.6.6 Worker 失败时在 last_error 附带 stderr 末尾；v2.7.0 支持业务仓库内嵌 `djSwarm/` 独立工具仓库并自动排除；详见 README。
+> 后续：v2.2.0 增加了本地项目级 `enable/disable`；v2.3.0 改为 `ai-state:.ai-sync/config.json` 的项目级共享开关；v2.4.0 增加 `join` 一键接入与仓库根本地启动器；v2.5.0 增加读取 dsh web 当前模型与凭据的 Worker 包装器；v2.6.0 增加 init/join 自动下载项目本地 gh，v2.6.1 扩展到 start；v2.6.2 修复 dsh 原子写临时目录被 live guard 误判；v2.6.3 修复自举门禁测试的构建锁死锁；v2.6.4 允许 Writer 的根级 `_tmp_` 暂存并加强 Worker 提示；v2.6.5 预创建 locked_paths 父目录；v2.6.6 Worker 失败时在 last_error 附带 stderr 末尾；v2.7.0 支持业务仓库内嵌 `djSwarm/` 独立工具仓库并自动排除；v2.7.1 live guard 容忍 worktree 同名临时文件；详见 README。
 
 # dsh-swarm v2.1.0（三角色双机）PRD 分析与实现决策
 
