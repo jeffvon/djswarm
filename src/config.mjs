@@ -7,7 +7,7 @@ import { runProcess } from './process.mjs';
 import { readNodeConfigFile } from './node-config.mjs';
 import { fileURLToPath } from 'node:url';
 
-const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_AGENT_COMMAND = `node ${JSON.stringify(path.join(PACKAGE_ROOT, 'bin', 'dsh-worker.mjs'))}`;
 
 function intEnv(env, name, fallback, { min = 0, allowZero = true } = {}) {

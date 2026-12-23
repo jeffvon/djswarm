@@ -73,6 +73,28 @@ export async function ensureLocalExclude(repoRoot, pattern = '.dsh-swarm/') {
   return true;
 }
 
+/**
+ * If this tool checkout lives inside a business repository (the supported
+ * `<business>/djSwarm` layout), keep the nested tool repository out of the
+ * business repo's status and commits. A tracked directory/submodule is never
+ * hidden.
+ */
+export async function ensureNestedToolExclude(repoRoot, toolRoot) {
+  const root = path.resolve(repoRoot);
+  const tool = path.resolve(toolRoot);
+  if (root === tool) return false;
+  const relative = path.relative(root, tool);
+  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return false;
+  if (!fs.existsSync(path.join(tool, '.git'))) return false;
+  const tracked = await git(['ls-files', '--error-unmatch', '--', relative], {
+    cwd: root,
+    allowFailure: true,
+  });
+  if (tracked.code === 0) return false;
+  const pattern = `${relative.split(path.sep).join('/')}/`;
+  return ensureLocalExclude(root, pattern);
+}
+
 export async function listWorktrees(repoRoot) {
   const result = await git(['worktree', 'list', '--porcelain'], {
     cwd: repoRoot,

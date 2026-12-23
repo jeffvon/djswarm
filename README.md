@@ -2,7 +2,7 @@
 
 > Git 分支 CAS + 独立 Worktree + 租约/Fencing + 三角色角色亲和 + 实时越界守卫 + 审计门禁：给 `dsh` 用的多机、多智能体协同编码调度器。
 
-`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，在 v2.4.0 增加 `join` 一键接入和本地启动器，在 v2.5.0 增加自动读取 dsh 当前模型的 Worker，在 v2.6.0 增加自动下载项目本地 GitHub CLI，并保留项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
+`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，在 v2.4.0 增加 `join` 一键接入和本地启动器，在 v2.5.0 增加自动读取 dsh 当前模型的 Worker，在 v2.6.0 增加自动下载项目本地 GitHub CLI，在 v2.7.0 支持业务仓库内嵌 `djSwarm/` 工具仓库并自动忽略，并保留项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
 
 - **PM Agent** 在 `dsh web` 独立窗口把业务想法扩写成 PRD，推到 `main`；
 - **Architect** 冻结契约/Fixtures/验收测试，拆解互斥路径任务，`validate` 后写入 `ai-state`；
@@ -88,7 +88,7 @@
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.6.6
+dsh-swarm --version     # 应显示 2.7.0
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。
@@ -122,7 +122,7 @@ cd djswarm
 ```
 
 节点配置优先级：命令行参数 > 环境变量 > `.dsh-swarm/node.json` > 默认值。  
-`./dsh-swarm` 适用于本工具仓库；如果把工具用于其他业务项目，仍建议 `pnpm add -g .` 安装全局命令，并在业务项目执行 `dsh-swarm init`。
+`./dsh-swarm` 适用于本工具仓库；业务项目可以使用全局命令 `dsh-swarm init`，也可以把工具作为**独立 Git 仓库** clone 到 `<业务仓库>/djSwarm/`，然后从业务仓库根目录执行 `./djSwarm/dsh-swarm init`。`init`/`join` 会自动把嵌套工具目录加入业务仓库的 `.git/info/exclude`。
 
 ### Worker 前置检查
 
@@ -192,12 +192,22 @@ git push -u origin main ai-state
 
 ### 多项目复用与文件复制边界
 
-- **工具本身全局安装**：不要为了使用 `dsh-swarm` 而把整个 `dsh-swarm` 工具项目和 `.git` 复制进业务仓库。
+- **工具本身使用独立仓库**：可以让工具全局安装，也可以把工具作为独立 Git 仓库 clone 到 `<业务仓库>/djSwarm/`。不要把工具源码文件直接复制到业务仓库根目录，也不要把工具仓库提交进业务历史；嵌套 clone 目录会被 `init`/`join` 自动加入业务仓库的 `.git/info/exclude`。每台机器都需要单独 clone/更新工具仓库。
 - **每个项目单独发起的接入**：在目标仓库根目录执行 `dsh-swarm init`，然后提交并推送 `main` 和 `ai-state`。
 - **不要复制本项目根目录的 `AGENTS.md` / `ARCHITECTURE.md` / `.ai-sync/REPO_MAP.md` 到业务项目**：本仓库这些文件已针对 `dsh-swarm` 工具自身定制；业务项目应使用 `init` 从 `src/template-files/` 重新生成，并改写成本项目的技术栈和模块地图。
 - **只复制文件不足以完成接入**：`ai-state` 是 Git 分支，不是文件；目标仓库必须有该分支和远程同步。使用 `dsh-swarm init`（或等价地创建并推送 `ai-state`）是受支持的方式。
 - **不要复制 `.dsh-swarm/`**：这是本机状态、锁和任务 Worktree 的目录，复制到别处会造成陈旧状态；由 daemon 在新仓库自动创建。
 - 不同项目的协同开关各自存储在各自的 `ai-state:.ai-sync/config.json`，互不影响。
+- **业务项目内嵌工具布局**：业务仓库的 root 是业务项目本身；`<业务仓库>/djSwarm/` 是独立工具仓库。请在业务根目录执行 `./djSwarm/dsh-swarm init` / `./djSwarm/dsh-swarm join ...` / `./djSwarm/dsh-swarm start`，不要进入 `djSwarm/` 后执行，否则会变成初始化工具仓库。`ai-state` 分支属于业务仓库。
+
+```text
+my-business/              ← 业务项目仓库（workspace root）
+  djSwarm/                ← 独立 dsh-swarm Git 仓库，不进入业务历史
+  src/                    ← 业务代码
+  package.json
+```
+
+`init` / `join` 会自动把 `djSwarm/` 写入业务仓库的 `.git/info/exclude`。每台机器都要单独 clone/更新 `djSwarm/`；业务仓库的 ordinary clone 不会包含它。
 
 ## 6. 双机三角色配置
 
@@ -417,6 +427,7 @@ node --test test/daemon.test.mjs
 - `join` 一键接入与 `.dsh-swarm/node.json` 节点身份优先级；
 - Worker 自动读取 dsh web 当前模型/凭据、进程组超时清理；
 - gh 资产映射、项目本地路径解析与自动下载开关；
+- 业务仓库内嵌 `djSwarm/` 工具仓库的自动 exclude 与 init 集成；
 - live guard 允许 dsh 原子写临时目录和临时 `_tmp_*` 暂存文件，同时仍由最终审计拦截越界产物；
 - Worker 失败时，`last_error` 会附带 stderr 末尾，便于在 status 中定位。
 
