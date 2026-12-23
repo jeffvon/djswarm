@@ -215,6 +215,8 @@ import fs from 'node:fs';
 fs.mkdirSync('docs/validation', { recursive: true });
 fs.writeFileSync('_tmp_11806_22375a88', '# Mac-02\\n');
 fs.renameSync('_tmp_11806_22375a88', 'docs/validation/mac-02.md');
+fs.writeFileSync('.tmpScU6VV', 'probe');
+fs.unlinkSync('.tmpScU6VV');
 `;
   const project = await createProject(t, {
     workerCommand: worker,
