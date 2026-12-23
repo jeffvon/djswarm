@@ -59,6 +59,30 @@ function patternBase(pattern) {
   return wildcardIndex === -1 ? parts : parts.slice(0, wildcardIndex);
 }
 
+function atomicWriteTarget(relativePath) {
+  const parts = relativePath.split('/').filter(Boolean);
+  for (let i = 0; i < parts.length; i += 1) {
+    const match = parts[i].match(/^\.(.+)\.(\d+)\.[0-9a-fA-F-]+\.tmpdir$/);
+    if (!match) continue;
+    const target = [...parts.slice(0, i), match[1]].join('/');
+    const rest = parts.slice(i + 1);
+    if (rest.length === 0) return { target, directory: true };
+    if (rest.length === 1 && (rest[0] === `${match[1]}.tmp` || rest[0] === match[1])) {
+      return { target, directory: false };
+    }
+    return null;
+  }
+  return null;
+}
+
+function isAllowedAtomicWrite(relativePath, task) {
+  const atomic = atomicWriteTarget(relativePath);
+  if (!atomic) return false;
+  if (protectedPathReason(atomic.target)) return false;
+  if (isClarificationMessagePathForTask(atomic.target, task)) return true;
+  return pathMatchesAllowed(atomic.target, task.locked_paths);
+}
+
 function dirMayContainPaths(dirPath, patterns) {
   const dirParts = normalizePosixPath(dirPath).replace(/^\.\//, '').split('/').filter(Boolean);
   for (const pattern of patterns) {
@@ -101,6 +125,10 @@ export function startLiveGuard({ worktreePath, task, logger, onViolation }) {
 
     // The clarification message is the one permitted `.ai-sync` write.
     if (isClarificationMessagePathForTask(relativePath, task)) return;
+    // dsh's atomic file writer stages writes as
+    // .<name>.<pid>.<uuid>.tmpdir/<name>.tmp inside the target directory.
+    // Permit that staging only when the final target is authorized.
+    if (isAllowedAtomicWrite(relativePath, task)) return;
 
     const absolute = path.join(worktreePath, relativePath);
     let isDirectory = false;
