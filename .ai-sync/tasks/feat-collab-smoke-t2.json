@@ -4,7 +4,7 @@
   "role": "SUPPORT_DEV",
   "priority": 2,
   "title": "创建 Mac-02 协同验证记录",
-  "status": "WAITING_MERGE",
+  "status": "DONE",
   "risk_level": "LOW",
   "locked_paths": [
     "docs/validation/mac-02.md",
@@ -20,7 +20,7 @@
   "claimed_at": 1797997089743,
   "last_heartbeat_at": 1797997089743,
   "claimer_role": "SUPPORT_DEV",
-  "updated_at": 1797997289029,
+  "updated_at": 1797997328536,
   "branch": "auto/feat-collab-smoke-t2-t1",
   "worker_started_at": 1797997093311,
   "verifying_started_at": 1797997187949,
@@ -30,5 +30,8 @@
   "worker_finished_at": 1797997258268,
   "pr_url": "https://github.com/jeffvon/djswarm/pull/8",
   "pr_number": 8,
-  "auto_merge_requested_at": 1797997285450
+  "auto_merge_requested_at": 1797997285450,
+  "merged_at": 1797997297000,
+  "merge_url": "https://github.com/jeffvon/djswarm/pull/8",
+  "merged_by": "mac-02"
 }
