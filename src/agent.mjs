@@ -32,6 +32,7 @@ export function buildWorkerPrompt(task) {
     '- 严禁使用 @ts-ignore、@ts-nocheck、as any 绕过类型检查。',
     '- 禁止执行 git add / commit / push / checkout / reset / rebase，禁止创建分支；编码完成后退出，由 daemon 统一审计、测试并提交。',
     '- 新增文件使用小写 kebab-case 命名；不要把不同仅大小写的文件路径引入仓库。',
+    '- 不要使用 shell 重定向、mktemp 或 _tmp_*/*.tmp 临时文件中转写入；直接使用文件写入/编辑工具写到目标路径。',
     '- daemon 会递归监听本工作区：触碰白名单外文件会立即终止本进程并丢弃工作区。',
     '',
     '小步实时纠偏：',
