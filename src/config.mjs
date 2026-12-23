@@ -4,7 +4,7 @@ import path from 'node:path';
 import { UsageError } from './util.mjs';
 import { NODE_ROLES } from './tasks.mjs';
 import { runProcess } from './process.mjs';
-import { readNodeConfigFile } from './node-config.mjs';
+import { readNodeConfigFile, readGlobalNodeConfig } from './node-config.mjs';
 import { fileURLToPath } from 'node:url';
 
 export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,8 +48,9 @@ export function createConfig({ repoRoot, env = process.env, overrides = {} } = {
   const root = canonicalPath(repoRoot || env.DSH_SWARM_REPO || process.cwd());
   const localRoot = path.resolve(overrides.localRoot ?? path.join(root, '.dsh-swarm'));
   const nodeConfig = readNodeConfigFile(path.join(localRoot, 'node.json'));
+  const globalIdentity = readGlobalNodeConfig(env);
   const maxSlots = overrides.maxSlots
-    ?? intEnv(env, 'DSH_MAX_SLOTS', nodeConfig?.maxSlots ?? 2, { min: 1, allowZero: false });
+    ?? intEnv(env, 'DSH_MAX_SLOTS', nodeConfig?.maxSlots ?? globalIdentity?.maxSlots ?? 2, { min: 1, allowZero: false });
   if (!Number.isInteger(maxSlots) || maxSlots < 1) {
     throw new UsageError(`DSH_MAX_SLOTS/节点配置的写槽位必须是大于 0 的整数: ${maxSlots}`);
   }
@@ -60,7 +61,7 @@ export function createConfig({ repoRoot, env = process.env, overrides = {} } = {
   }
 
   const rawNodeRole = overrides.nodeRole
-    ?? (env.DSH_NODE_ROLE || nodeConfig?.nodeRole || 'ALL');
+    ?? (env.DSH_NODE_ROLE || nodeConfig?.nodeRole || globalIdentity?.nodeRole || 'ALL');
   const nodeRole = String(rawNodeRole).trim().toUpperCase();
   if (!NODE_ROLES.includes(nodeRole)) {
     throw new UsageError(
@@ -75,7 +76,7 @@ export function createConfig({ repoRoot, env = process.env, overrides = {} } = {
     mainBranch: branchName(overrides.mainBranch ?? env.DSH_SWARM_MAIN_BRANCH ?? 'main', 'DSH_SWARM_MAIN_BRANCH'),
     stateBranch: branchName(overrides.stateBranch ?? env.DSH_SWARM_STATE_BRANCH ?? 'ai-state', 'DSH_SWARM_STATE_BRANCH'),
     remote: overrides.remote ?? env.DSH_SWARM_REMOTE ?? 'origin',
-    nodeId: overrides.nodeId ?? (env.DSH_NODE_ID || nodeConfig?.nodeId || os.hostname()),
+    nodeId: overrides.nodeId ?? (env.DSH_NODE_ID || nodeConfig?.nodeId || globalIdentity?.nodeId || os.hostname()),
     nodeRole,
     maxSlots,
     heartbeatMs,

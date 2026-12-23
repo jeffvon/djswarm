@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { atomicWriteJson, UsageError } from './util.mjs';
 import { NODE_ROLES } from './tasks.mjs';
 
@@ -68,5 +70,40 @@ export async function writeNodeConfigFile(file, { nodeId, nodeRole, maxSlots }) 
     updatedAt: new Date().toISOString(),
   };
   await atomicWriteJson(file, payload);
+  return payload;
+}
+
+
+/**
+ * Machine-wide fallback identity. It lets a brand-new project use the same
+ * node id/role without asking the operator to repeat join flags for every
+ * repository. Project-local node.json always takes precedence.
+ */
+export function globalNodeConfigPath(env = process.env) {
+  const dir = env.DSH_SWARM_HOME
+    ? path.resolve(env.DSH_SWARM_HOME)
+    : path.join(os.homedir(), '.dsh-swarm');
+  return path.join(dir, 'identity.json');
+}
+
+export function readGlobalNodeConfig(env = process.env) {
+  return readNodeConfigFile(globalNodeConfigPath(env));
+}
+
+export async function writeGlobalNodeConfig(env, { nodeId, nodeRole, maxSlots }) {
+  const payload = {
+    nodeId: nodeId.trim(),
+    nodeRole: String(nodeRole || '').trim().toUpperCase(),
+    maxSlots,
+    updatedAt: new Date().toISOString(),
+  };
+  if (!payload.nodeId) throw new UsageError('节点配置需要非空的 nodeId');
+  if (!NODE_ROLES.includes(payload.nodeRole)) {
+    throw new UsageError(`节点角色必须是 ${NODE_ROLES.join(' / ')}: ${nodeRole}`);
+  }
+  if (!Number.isInteger(payload.maxSlots) || payload.maxSlots < 1) {
+    throw new UsageError(`节点写槽位必须是大于 0 的整数: ${maxSlots}`);
+  }
+  await atomicWriteJson(globalNodeConfigPath(env), payload);
   return payload;
 }

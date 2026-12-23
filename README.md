@@ -2,7 +2,7 @@
 
 > Git 分支 CAS + 独立 Worktree + 租约/Fencing + 三角色角色亲和 + 实时越界守卫 + 审计门禁：给 `dsh` 用的多机、多智能体协同编码调度器。
 
-`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，在 v2.4.0 增加 `join` 一键接入和本地启动器，在 v2.5.0 增加自动读取 dsh 当前模型的 Worker，在 v2.6.0 增加自动下载项目本地 GitHub CLI，在 v2.7.0 支持业务仓库内嵌 `djSwarm/` 工具仓库并自动忽略，并保留项目级共享 `enable / disable` 协同开关；同时保留 v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
+`dsh-swarm` 实现 v2.1.0 PRD 的 `init / validate / start / status / doctor` 五个子命令，在 v2.4.0 增加 `join` 一键接入和本地启动器，在 v2.5.0 增加自动读取 dsh 当前模型的 Worker，在 v2.6.0 增加自动下载项目本地 GitHub CLI，在 v2.7.0 支持业务仓库内嵌 `djSwarm/` 工具仓库并自动忽略，在 v2.8.0 支持业务根目录 clone 后直接 `start` 自动初始化/提交/推送与机器级身份记忆；同时保留项目级共享 `enable / disable` 协同开关、v1.0.0 已经加固的状态 Worktree、CAS、fencing 与合并对账。核心流程：
 
 - **PM Agent** 在 `dsh web` 独立窗口把业务想法扩写成 PRD，推到 `main`；
 - **Architect** 冻结契约/Fixtures/验收测试，拆解互斥路径任务，`validate` 后写入 `ai-state`；
@@ -88,41 +88,43 @@
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.7.3
+dsh-swarm --version     # 应显示 2.8.0
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。
 > 不使用包管理器时也可以 `node bin/cli.mjs <command>`。
 
-### Clone 后一键加入（本项目）
+### Clone 后一键启动（本项目）
 
 在 `dsh-swarm` 工具仓库里，clone 后可以直接使用仓库根目录的本地启动器，无需先全局安装：
 
 ```bash
-git clone git@github.com:jeffvon/djswarm.git djswarm
+git clone https://github.com/jeffvon/djswarm.git djswarm
 cd djswarm
 
-# Mac-01
-./dsh-swarm join --node-id mac-01 --role LEAD_DEV --slots 1
+# Mac-01（首次设置机器身份）
+./dsh-swarm start --node-id mac-01 --role LEAD_DEV --slots 1
 
-# Mac-02
-./dsh-swarm join --node-id mac-02 --role SUPPORT_DEV --slots 2
+# Mac-02（首次设置机器身份）
+./dsh-swarm start --node-id mac-02 --role SUPPORT_DEV --slots 2
 ```
 
-`join` 会做两件事：
+`start` 会：
 
-1. 把节点身份写入 `.dsh-swarm/node.json`（本机文件，不提交）；
-2. 立即启动协同 daemon。
+1. 首次运行时自动初始化当前项目（模板、CI、`ai-state`）；
+2. 如果在全新项目上执行，会提交并推送初始化文件到 `main` 与 `ai-state`；
+3. 把节点身份写入本机 `.dsh-swarm/node.json`，并保存为机器级默认身份；
+4. 启动协同 daemon。
 
-后续不需要重复导出环境变量：
+后续不再需要导出环境变量或重复填写角色：
 
 ```bash
 ./dsh-swarm status
 ./dsh-swarm start
 ```
 
-节点配置优先级：命令行参数 > 环境变量 > `.dsh-swarm/node.json` > 默认值。  
-`./dsh-swarm` 适用于本工具仓库；业务项目可以使用全局命令 `dsh-swarm init`，也可以把工具作为**独立 Git 仓库** clone 到 `<业务仓库>/djSwarm/`，然后从业务仓库根目录执行 `./djSwarm/dsh-swarm init`。`init`/`join` 会自动把嵌套工具目录加入业务仓库的 `.git/info/exclude`。
+节点配置优先级：命令行参数 > 环境变量 > 本机 `.dsh-swarm/node.json` > 机器级 `~/.dsh-swarm/identity.json`（可用 `DSH_SWARM_HOME` 覆盖）> 默认值。
+`./dsh-swarm` 适用于本工具仓库；业务项目把工具作为**独立 Git 仓库** clone 到 `<业务仓库>/djSwarm/`，然后从业务仓库根目录执行 `./djSwarm/dsh-swarm start`。`start` / `join` 会自动把嵌套工具目录加入业务仓库的 `.git/info/exclude`。
 
 ### Worker 前置检查
 
@@ -157,48 +159,73 @@ export DSH_SWARM_AGENT_CMD='node "/path/to/my-agent.mjs"'
 - 默认权限为 `workspace-write`，审批策略为 `never`；可用 `DSH_SWARM_WORKER_PERMISSION_MODE` / `DSH_SWARM_WORKER_APPROVAL_POLICY` 覆盖。
 - `DSH_SWARM_MODEL_PROFILE` 默认读取 `web` profile，可改为其他 profile 名。
 
-## 5. 一次性接入项目
+## 5. 一次性接入项目（推荐一条命令）
+
+前提：业务仓库已经是一个有远程 `origin` 的 Git 仓库，当前分支为 `main`，并且 `package.json` 有 `typecheck` / `build` / `test` 脚本。
 
 ```bash
 cd /path/to/project
+git clone https://github.com/jeffvon/djswarm.git djSwarm
+./djSwarm/dsh-swarm start
+```
+
+`start` 在发现项目尚未初始化时会自动完成：
+
+- 写入 `.ai-sync/REPO_MAP.md`、`AGENTS.md`、`ARCHITECTURE.md`、PRD/任务模板和 `.github/workflows/ai-gate.yml`；
+- 创建本地 `ai-state` 分支；
+- 把初始化文件提交到 `main`；
+- 推送 `main` 和 `ai-state` 到 `origin`；
+- 保存本机节点身份并启动 daemon。
+
+如果 `origin` 使用 HTTPS，`start` 会在推送前尝试自动执行 `gh auth setup-git`；如果 `gh` 尚未登录，先执行一次 `gh auth login`。
+
+机器的 `--node-id` / `--role` / `--slots` 只需要在第一次设置一次，之后会被 `~/.dsh-swarm/identity.json` 记住；之后任何新项目都只需要克隆 `djSwarm` 并运行 `start`：
+
+```bash
+./djSwarm/dsh-swarm start --node-id mac-02 --role SUPPORT_DEV --slots 2
+```
+
+`start` 不会创建 GitHub 仓库，也不会替你修改分支保护。首次推送后，如需强制 CI 门禁，请一次性在 GitHub 设置：
+
+- Require status checks：`quality-gate`
+- Allow auto-merge（GitHub）
+
+### 手动初始化（可选/高级）
+
+需要逐项控制初始化内容时，仍可以直接运行：
+
+```bash
 dsh-swarm init
 ```
 
-生成：
+它会生成：
 
 - `.ai-sync/REPO_MAP.md`、`AGENTS.md`、`ARCHITECTURE.md`
 - `docs/templates/PRD_TEMPLATE.md`、`TASK_TEMPLATE.json`、`PM_AGENT_PROMPT.md`
 - `.github/workflows/ai-gate.yml`
 - `docs/prds/`、`docs/specs/`、`src/types/contracts/`、`tests/acceptance/` 等目录
 - 本地 `ai-state` 分支（不切换当前分支，不自动 push）
-- 把 `.dsh-swarm/` 加入 `.git/info/exclude`（不修改受版本控制的 `.gitignore`）
+- 把 `.dsh-swarm/` 加入 `.git/info/exclude`
 
-已有文件默认保留；仅 `--force` 重写模板。然后：
+已有文件默认保留；仅 `--force` 重写模板。手动 `init` 后仍需自行提交并推送：
 
 ```bash
-# 1. 调整 ARCHITECTURE.md 的锁定技术栈；确保 package.json 有 typecheck/build/test
-# 2. 在 dsh web 创建「产品经理 (PM)」Agent 预设，粘贴 docs/templates/PM_AGENT_PROMPT.md
-# 3. 提交并推送
 git add .
 git commit -m "chore: init dsh-swarm workflow"
 git push -u origin main ai-state
-
-# 4. 平台分支保护建议：
-#    - Require status checks: quality-gate
-#    - Require branches to be up to date
-#    - Allow auto-merge（GitHub）
-#    - 如有 Merge Queue，建议启用
 ```
+
+之后运行 `dsh-swarm start` 启动 daemon。
 
 ### 多项目复用与文件复制边界
 
 - **工具本身使用独立仓库**：可以让工具全局安装，也可以把工具作为独立 Git 仓库 clone 到 `<业务仓库>/djSwarm/`。不要把工具源码文件直接复制到业务仓库根目录，也不要把工具仓库提交进业务历史；嵌套 clone 目录会被 `init`/`join` 自动加入业务仓库的 `.git/info/exclude`。每台机器都需要单独 clone/更新工具仓库。
-- **每个项目单独发起的接入**：在目标仓库根目录执行 `dsh-swarm init`，然后提交并推送 `main` 和 `ai-state`。
+- **每个项目单独发起的接入**：在目标仓库根目录直接执行 `dsh-swarm start`；若项目尚未初始化，它会自动 `init`、提交并推送 `main` 和 `ai-state`。
 - **不要复制本项目根目录的 `AGENTS.md` / `ARCHITECTURE.md` / `.ai-sync/REPO_MAP.md` 到业务项目**：本仓库这些文件已针对 `dsh-swarm` 工具自身定制；业务项目应使用 `init` 从 `src/template-files/` 重新生成，并改写成本项目的技术栈和模块地图。
-- **只复制文件不足以完成接入**：`ai-state` 是 Git 分支，不是文件；目标仓库必须有该分支和远程同步。使用 `dsh-swarm init`（或等价地创建并推送 `ai-state`）是受支持的方式。
+- **只复制文件不足以完成接入**：`ai-state` 是 Git 分支，不是文件；目标仓库必须有该分支和远程同步。推荐直接执行 `dsh-swarm start` 完成自动接入。
 - **不要复制 `.dsh-swarm/`**：这是本机状态、锁和任务 Worktree 的目录，复制到别处会造成陈旧状态；由 daemon 在新仓库自动创建。
 - 不同项目的协同开关各自存储在各自的 `ai-state:.ai-sync/config.json`，互不影响。
-- **业务项目内嵌工具布局**：业务仓库的 root 是业务项目本身；`<业务仓库>/djSwarm/` 是独立工具仓库。请在业务根目录执行 `./djSwarm/dsh-swarm init` / `./djSwarm/dsh-swarm join ...` / `./djSwarm/dsh-swarm start`，不要进入 `djSwarm/` 后执行，否则会变成初始化工具仓库。`ai-state` 分支属于业务仓库。
+- **业务项目内嵌工具布局**：业务仓库的 root 是业务项目本身；`<业务仓库>/djSwarm/` 是独立工具仓库。请在业务根目录执行 `./djSwarm/dsh-swarm start`（需要手动控制时才用 `init` / `join`），不要进入 `djSwarm/` 后执行，否则会把工具仓库自身当成项目。`ai-state` 分支属于业务仓库。
 
 ```text
 my-business/              ← 业务项目仓库（workspace root）
@@ -207,23 +234,27 @@ my-business/              ← 业务项目仓库（workspace root）
   package.json
 ```
 
-`init` / `join` 会自动把 `djSwarm/` 写入业务仓库的 `.git/info/exclude`。每台机器都要单独 clone/更新 `djSwarm/`；业务仓库的 ordinary clone 不会包含它。
+`start` / `init` / `join` 会把 `djSwarm/` 写入业务仓库的 `.git/info/exclude`。每台机器都要单独 clone/更新 `djSwarm/`；业务仓库的 ordinary clone 不会包含它。
 
 ## 6. 双机三角色配置
 
-每台机器安装同一份 `dsh-swarm`，对同一个 Git 仓库（或其 clone）运行。
+每台机器安装同一份 `dsh-swarm`，对同一个 Git 仓库（或其 clone）运行。第一次使用某台机器时携带一次节点参数即可，之后会被机器级身份记忆：
 
 ```bash
 # Mac-01：PM Agent + LEAD_DEV（16GB 机器，低槽位）
-export DSH_NODE_ID="mac-01"
-export DSH_NODE_ROLE="LEAD_DEV"
-export DSH_MAX_SLOTS="1"
+./djSwarm/dsh-swarm start --node-id mac-01 --role LEAD_DEV --slots 1
 
 # Mac-02：SUPPORT_DEV
-export DSH_NODE_ID="mac-02"
-export DSH_NODE_ROLE="SUPPORT_DEV"
-export DSH_MAX_SLOTS="2"
+./djSwarm/dsh-swarm start --node-id mac-02 --role SUPPORT_DEV --slots 2
 ```
+
+后续该机器上的任何新项目只需：
+
+```bash
+./djSwarm/dsh-swarm start
+```
+
+单独覆盖某台机器/某次运行的参数仍可使用 `DSH_NODE_ID`、`DSH_NODE_ROLE`、`DSH_MAX_SLOTS` 环境变量或 `--node-id/--role/--slots`。
 
 PM Agent 在 `dsh web` 中独立运行，不占 `dsh-swarm` 槽位，也不参与抢单。它使用 Agent 预设，而不是 `dsh-swarm` 子命令。预设提示词见 `docs/templates/PM_AGENT_PROMPT.md`。
 
@@ -257,10 +288,10 @@ PM Agent 在 `dsh web` 中独立运行，不占 `dsh-swarm` 槽位，也不参�
 
 | 命令 | 作用 |
 | --- | --- |
-| `dsh-swarm init [--force] [--no-gh]` | 生成三角色规范、模板、CI 与本地 `ai-state` 分支；缺少 gh 时自动下载 |
+| `dsh-swarm init [--force] [--no-gh]` | 手动初始化三角色规范、模板、CI 与本地 `ai-state` 分支；缺少 gh 时自动下载 |
 | `dsh-swarm validate [--pending <worktree>] [--json]` | 读取 `ai-state` 并合并 pending，检查参数/路径交集；冲突退出码 1 |
-| `dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once] [--no-gh]` | 保存本机节点身份并启动 daemon；clone 后一键接入 |
-| `dsh-swarm start [--once]` | 启动角色亲和调度 daemon；`--once` 执行一轮并等待本轮任务 |
+| `dsh-swarm join [--node-id <id>] [--role <role>] [--slots <n>] [--once] [--no-gh]` | `start` 的兼容别名；手动写入本机节点身份并启动 daemon |
+| `dsh-swarm start [--node-id <id>] [--role <role>] [--slots <n>] [--once] [--no-gh]` | 一键启动：未初始化项目自动 init/提交/推送、保存身份并启动 daemon；`--once` 执行一轮 |
 | `dsh-swarm enable` | 启用当前项目协同（ai-state 共享开关） |
 | `dsh-swarm disable` | 禁用当前项目协同（所有节点停止抢新任务） |
 | `dsh-swarm status [--json]` | 任务看板、角色/优先级、租约、PR、澄清消息 |
@@ -351,6 +382,7 @@ Worker 写完后立即退出。daemon 会：
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
+| `DSH_SWARM_HOME` | `~/.dsh-swarm` | 机器级节点身份目录（`identity.json`） |
 | `DSH_NODE_ID` | hostname | 节点 ID |
 | `DSH_NODE_ROLE` | `ALL` | 节点角色：`LEAD_DEV` / `SUPPORT_DEV` / `ALL` |
 | `DSH_MAX_SLOTS` | `2` | 本机并发槽位 |
@@ -379,7 +411,7 @@ Worker 写完后立即退出。daemon 会：
 | `DSH_SWARM_BUILD_LOCK` | `$TMPDIR/dsh-local-build.lock` | 本机编译锁目录 |
 | `DSH_SWARM_DEBUG` | - | `1` 输出调试信息/堆栈 |
 
-节点身份优先级：`join` 命令行参数 > 环境变量 > 本机 `.dsh-swarm/node.json` > 默认值。`join` 会写入这个本地文件，后续 `start` / `status` 会直接复用。
+节点身份优先级：命令行参数 > 环境变量 > 本机 `.dsh-swarm/node.json` > 机器级 `~/.dsh-swarm/identity.json`（`DSH_SWARM_HOME` 可覆盖）> 默认值。`start` / `join` 都会写入项目本地与机器级身份，后续 `start` / `status` 会直接复用。
 
 ## 12. 合并回收
 
@@ -424,7 +456,7 @@ node --test test/daemon.test.mjs
 - `fs.watch` 实时越界强杀；
 - `init` 幂等、`doctor` 清理；
 - 项目级共享 `enable/disable` 开关与 daemon 禁用行为；
-- `join` 一键接入与 `.dsh-swarm/node.json` 节点身份优先级；
+- `start` 一键初始化/提交/推送、机器级身份记忆与 `.dsh-swarm/node.json` 优先级；
 - Worker 自动读取 dsh web 当前模型/凭据、进程组超时清理；
 - gh 资产映射、项目本地路径解析与自动下载开关；
 - 业务仓库内嵌 `djSwarm/` 工具仓库的自动 exclude 与 init 集成；
@@ -439,6 +471,7 @@ bin/cli.mjs                  可执行入口
 bin/dsh-worker.mjs           读取 dsh web 当前模型/凭据并调用 headless 的 Worker
 src/cli.mjs                  参数解析与帮助
 src/commands/                init / validate / join / start / status / doctor
+src/bootstrap.mjs             start 自动初始化、提交推送与节点身份准备
 src/node-config.mjs          本机节点身份（.dsh-swarm/node.json）
 src/gh.mjs                   GitHub CLI 检测、校验下载与项目本地安装
 src/project-control.mjs      项目级 enable/disable 共享开关

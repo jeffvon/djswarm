@@ -27,7 +27,7 @@ export async function makeTempRoot(t) {
 export function makeConfig(repoRoot, overrides = {}) {
   return createConfig({
     repoRoot,
-    env: {},
+    env: { DSH_SWARM_HOME: path.join(path.dirname(repoRoot), 'dsh-swarm-home') },
     overrides: {
       nodeId: 'test-node',
       maxSlots: 1,

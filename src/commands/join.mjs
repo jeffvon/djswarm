@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { writeNodeConfigFile } from '../node-config.mjs';
+import { writeNodeConfigFile, writeGlobalNodeConfig } from '../node-config.mjs';
 import { PACKAGE_ROOT } from '../config.mjs';
 import { ensureNestedToolExclude } from '../git.mjs';
 import { startCommand } from './start.mjs';
@@ -23,6 +23,7 @@ export async function joinCommand({
     nodeRole: config.nodeRole,
     maxSlots: config.maxSlots,
   });
+  await writeGlobalNodeConfig(env, saved);
   logger.info(`🧩 节点身份已保存: ${path.relative(config.repoRoot, config.nodeConfigPath)}`);
   logger.info(
     `   node-id=${saved.nodeId} | role=${saved.nodeRole} | slots=${saved.maxSlots}`,

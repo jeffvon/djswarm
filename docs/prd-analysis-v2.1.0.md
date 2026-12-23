@@ -156,3 +156,8 @@ v2.1.0 的 `fs.watch` 思路保留，但做了必要收口：
 - 澄清消息发布到 `ai-state`、任务转 `BLOCKED`、`status` 可见；
 - 低风险任务自动合并证据回收 `DONE`；高风险任务停在 `WAITING_MERGE` 等人工；
 - 连续失败熔断、停机释放、doctor 清理与既有 v1 测试不回归。
+
+
+## v2.8.0 一键协同启动
+
+新项目在业务根目录克隆 `djSwarm/` 后直接执行 `./djSwarm/dsh-swarm start`：自动初始化模板/CI/`ai-state`、提交并推送初始化文件、保存机器级节点身份并启动 daemon。`--node-id/--role/--slots` 只需首次指定，后续项目通过 `~/.dsh-swarm/identity.json` 复用。
