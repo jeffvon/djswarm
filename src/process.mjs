@@ -24,6 +24,7 @@ export function runProcess(command, args = [], options = {}) {
     maxBuffer = DEFAULT_MAX_BUFFER,
     signal,
     quiet = false,
+    tee = false,
   } = options;
 
   return new Promise((resolve, reject) => {
@@ -107,6 +108,10 @@ export function runProcess(command, args = [], options = {}) {
         const text = chunk.toString('utf8');
         if (which === 'stdout') stdout += text;
         else stderr += text;
+        if (tee) {
+          if (which === 'stdout') process.stdout.write(chunk);
+          else process.stderr.write(chunk);
+        }
         if (stdout.length + stderr.length > maxBuffer) {
           if (!quiet) {
             console.error(`命令输出超过 ${maxBuffer} 字节，已终止: ${formatCommand(command, args)}`);

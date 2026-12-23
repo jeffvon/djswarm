@@ -88,7 +88,7 @@
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.6.5
+dsh-swarm --version     # 应显示 2.6.6
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。
@@ -417,7 +417,8 @@ node --test test/daemon.test.mjs
 - `join` 一键接入与 `.dsh-swarm/node.json` 节点身份优先级；
 - Worker 自动读取 dsh web 当前模型/凭据、进程组超时清理；
 - gh 资产映射、项目本地路径解析与自动下载开关；
-- live guard 允许 dsh 原子写临时目录和临时 `_tmp_*` 暂存文件，同时仍由最终审计拦截越界产物。
+- live guard 允许 dsh 原子写临时目录和临时 `_tmp_*` 暂存文件，同时仍由最终审计拦截越界产物；
+- Worker 失败时，`last_error` 会附带 stderr 末尾，便于在 status 中定位。
 
 ## 15. 目录结构
 

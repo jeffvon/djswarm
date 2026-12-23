@@ -97,13 +97,16 @@ export async function runAgent({
   const result = await runProcess(command, args, {
     cwd: worktreePath,
     env,
-    stdio: 'inherit',
+    stdio: 'pipe',
+    tee: true,
     timeoutMs: config.workerTimeoutMs,
     signal,
   });
   if (result.code !== 0) {
+    const output = (result.stderr || result.stdout || '').trim();
+    const tail = output.length > 2000 ? output.slice(-2000) : output;
     throw new AgentError(
-      `编码智能体退出码 ${result.code}${result.signal ? ` (signal ${result.signal})` : ''}: ${truncate(task.title, 120)}`,
+      `编码智能体退出码 ${result.code}${result.signal ? ` (signal ${result.signal})` : ''}: ${truncate(task.title, 120)}${tail ? `\n${tail}` : ''}`,
     );
   }
   logger?.info(`编码智能体结束 [${taskLabel(task)}]`);
