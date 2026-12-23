@@ -4,7 +4,7 @@
   "role": "SUPPORT_DEV",
   "priority": 2,
   "title": "创建 Mac-02 协同验证记录",
-  "status": "IN_PROGRESS",
+  "status": "BLOCKED",
   "risk_level": "LOW",
   "locked_paths": [
     "docs/validation/mac-02.md"
@@ -12,14 +12,15 @@
   "depends_on": [],
   "owner": "mac-02",
   "claim_token": 1,
-  "retry_count": 0,
-  "last_error": null,
-  "heartbeat_at": 1797997005675,
-  "lease_expires_at": 1797997905675,
+  "retry_count": 1,
+  "last_error": "编码过程中触发实时越界拦截: 修改了未授权路径 feat-collab-smoke-t2-t1（允许范围: [\"docs/validation/mac-02.md\"]）",
+  "heartbeat_at": null,
+  "lease_expires_at": null,
   "claimed_at": 1797997005675,
   "last_heartbeat_at": 1797997005675,
   "claimer_role": "SUPPORT_DEV",
-  "updated_at": 1797997010284,
+  "updated_at": 1797997028402,
   "branch": "auto/feat-collab-smoke-t2-t1",
-  "worker_started_at": 1797997009138
+  "worker_started_at": 1797997009138,
+  "blocked_reason": "LIVE_GUARD_VIOLATION"
 }
