@@ -158,6 +158,6 @@ v2.1.0 的 `fs.watch` 思路保留，但做了必要收口：
 - 连续失败熔断、停机释放、doctor 清理与既有 v1 测试不回归。
 
 
-## v2.8.0 一键协同启动
+## v2.8.1 一键协同启动（含 HTTPS git 凭证自动配置）
 
 新项目在业务根目录克隆 `djSwarm/` 后直接执行 `./djSwarm/dsh-swarm start`：自动初始化模板/CI/`ai-state`、提交并推送初始化文件、保存机器级节点身份并启动 daemon。`--node-id/--role/--slots` 只需首次指定，后续项目通过 `~/.dsh-swarm/identity.json` 复用。
