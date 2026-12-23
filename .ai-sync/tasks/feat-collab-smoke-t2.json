@@ -4,12 +4,21 @@
   "role": "SUPPORT_DEV",
   "priority": 2,
   "title": "创建 Mac-02 协同验证记录",
-  "status": "TODO",
+  "status": "CLAIMED",
   "risk_level": "LOW",
-  "locked_paths": ["docs/validation/mac-02.md", "feat-collab-smoke-t2-t1"],
+  "locked_paths": [
+    "docs/validation/mac-02.md",
+    "feat-collab-smoke-t2-t1"
+  ],
   "depends_on": [],
-  "owner": null,
-  "claim_token": 0,
+  "owner": "mac-02",
+  "claim_token": 1,
   "retry_count": 0,
-  "last_error": null
+  "last_error": null,
+  "heartbeat_at": 1797997089743,
+  "lease_expires_at": 1797997989743,
+  "claimed_at": 1797997089743,
+  "last_heartbeat_at": 1797997089743,
+  "claimer_role": "SUPPORT_DEV",
+  "updated_at": 1797997089743
 }
