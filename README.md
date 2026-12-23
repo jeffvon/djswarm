@@ -88,7 +88,7 @@
 cd /path/to/dsh-swarm
 pnpm add -g .
 # 或者：npm link
-dsh-swarm --version     # 应显示 2.8.0
+dsh-swarm --version     # 应显示 2.8.1
 ```
 
 > PRD 里的 `pnpm link --global` 在 pnpm 12 已移除；本项目在当前环境使用 `pnpm add -g .`。旧版 pnpm 仍可 `pnpm link --global`。
@@ -457,6 +457,7 @@ node --test test/daemon.test.mjs
 - `init` 幂等、`doctor` 清理；
 - 项目级共享 `enable/disable` 开关与 daemon 禁用行为；
 - `start` 一键初始化/提交/推送、机器级身份记忆与 `.dsh-swarm/node.json` 优先级；
+- HTTPS remote 自动执行 `gh auth setup-git`；
 - Worker 自动读取 dsh web 当前模型/凭据、进程组超时清理；
 - gh 资产映射、项目本地路径解析与自动下载开关；
 - 业务仓库内嵌 `djSwarm/` 工具仓库的自动 exclude 与 init 集成；

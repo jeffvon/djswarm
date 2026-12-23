@@ -47,7 +47,7 @@
 | 路径 | 用途 | 备注 |
 | --- | --- | --- |
 | `test/helpers.mjs` | 临时仓库、bare remote、任务种子 | 不是测试文件本身 |
-| `test/*.test.mjs` | 单元与端到端测试 | 当前 63 项 |
+| `test/*.test.mjs` | 单元与端到端测试 | 当前 64 项 |
 | `tests/acceptance/` | 未来需求的验收测试 | 需同步更新 `package.json` 的 test 脚本 |
 
 ## 5. 维护规则

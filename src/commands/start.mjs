@@ -1,6 +1,6 @@
 import { runDaemon } from '../daemon.mjs';
 import { ensureGh } from '../gh.mjs';
-import { prepareProject } from '../bootstrap.mjs';
+import { ensureHttpsGitCredential, prepareProject } from '../bootstrap.mjs';
 
 export async function startCommand({
   config,
@@ -34,6 +34,7 @@ export async function startCommand({
   try {
     await prepareProject({ config, logger, installGh, env });
     if (installGh) await ensureGh({ config, logger, env });
+    await ensureHttpsGitCredential({ config, logger, env });
     await runDaemon({
       config,
       logger,

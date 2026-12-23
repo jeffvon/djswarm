@@ -5,9 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runProcess } from '../src/process.mjs';
 import { readGlobalNodeConfig } from '../src/node-config.mjs';
+import { ensureHttpsGitCredential } from '../src/bootstrap.mjs';
 import {
   createProject,
+  gitRun,
+  makeConfig,
   readRemoteFile,
+  silentLogger,
 } from './helpers.mjs';
 
 const WRAPPER = fileURLToPath(new URL('../dsh-swarm', import.meta.url));
@@ -94,4 +98,24 @@ test('a new project reuses the machine identity with a bare start command', asyn
   assert.equal(localNode.nodeId, 'mac-02');
   assert.equal(localNode.nodeRole, 'SUPPORT_DEV');
   assert.equal(localNode.maxSlots, 2);
+});
+
+
+test('HTTPS remotes get gh git-credential setup automatically', async (t) => {
+  const project = await createProject(t, { initSwarm: false });
+  await gitRun(project.repo, ['remote', 'set-url', 'origin', 'https://github.com/example/repo.git']);
+  const marker = path.join(project.root, 'gh-args.txt');
+  const gh = path.join(project.root, 'fake-gh');
+  await fs.writeFile(
+    gh,
+    `#!/bin/sh\necho "$@" >> ${JSON.stringify(marker)}\nexit 0\n`,
+    'utf8',
+  );
+  await fs.chmod(gh, 0o755);
+  const config = makeConfig(project.repo, { enableGitHub: true, ghBin: gh });
+  const env = { DSH_SWARM_HOME: path.join(project.root, 'dsh-swarm-home') };
+
+  const configured = await ensureHttpsGitCredential({ config, logger: silentLogger, env });
+  assert.equal(configured, true);
+  assert.match(await fs.readFile(marker, 'utf8'), /auth setup-git --hostname github.com/);
 });

@@ -52,6 +52,29 @@ export async function ensureNodeIdentity({ config, logger, env = process.env }) 
   return payload;
 }
 
+export async function ensureHttpsGitCredential({ config, logger, env = process.env }) {
+  if (!config.enableGitHub || !config.ghBin) return false;
+  const remote = await git(['remote', 'get-url', config.remote], {
+    cwd: config.repoRoot,
+    allowFailure: true,
+  });
+  if (remote.code !== 0) return false;
+  const remoteUrl = remote.stdout.trim();
+  if (!/^https:\/\//i.test(remoteUrl)) return false;
+  if (!(await probeGhAuth(config.ghBin, env))) return false;
+  const setup = await runProcess(config.ghBin, ['auth', 'setup-git', '--hostname', 'github.com'], {
+    cwd: config.repoRoot,
+    env,
+    timeoutMs: 30_000,
+  });
+  if (setup.code === 0) {
+    logger?.info('🔐 已配置 GitHub HTTPS git 凭证助手（gh auth setup-git）');
+    return true;
+  }
+  logger?.warn('未能自动配置 GitHub HTTPS git 凭证助手；如果 push 失败，请运行 gh auth login 和 gh auth setup-git。');
+  return false;
+}
+
 async function commitAndPushInitialization({ config, logger, written, env }) {
   const cwd = config.repoRoot;
   if (!(await isGitRepo(cwd))) {
@@ -112,19 +135,7 @@ async function commitAndPushInitialization({ config, logger, written, env }) {
     );
   }
 
-  const remoteUrl = remote.stdout.trim();
-  if (config.enableGitHub && /^https:\/\//i.test(remoteUrl) && config.ghBin && await probeGhAuth(config.ghBin, env)) {
-    const setup = await runProcess(config.ghBin, ['auth', 'setup-git', '--hostname', 'github.com'], {
-      cwd,
-      env,
-      timeoutMs: 30_000,
-    });
-    if (setup.code === 0) {
-      logger?.info('🔐 已配置 GitHub HTTPS git 凭证助手（gh auth setup-git）');
-    } else {
-      logger?.warn('未能自动配置 GitHub HTTPS git 凭证助手；如果 push 失败，请运行 gh auth login 和 gh auth setup-git。');
-    }
-  }
+  await ensureHttpsGitCredential({ config, logger, env });
 
   let pushFailure = null;
   try {
